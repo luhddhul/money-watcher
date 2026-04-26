@@ -1,0 +1,158 @@
+{
+  "@@locale": "en",
+  "appTitle": "Money Watcher",
+  "lightModeTooltip": "Light mode",
+  "darkModeTooltip": "Dark mode",
+  "switchToEnglishTooltip": "English",
+  "switchToArabicTooltip": "العربية",
+  "navOverview": "Overview",
+  "navAccounts": "Accounts",
+  "surplusesDeficitsTitle": "SURPLUSES / DEFICITS",
+  "availableMoney": "Available Money",
+  "othersHoldings": "Held for others",
+  "totalIOweThem": "Total I owe (others)",
+  "totalTheyOweMe": "Total owed to me (others)",
+  "othersIOwe": "I owe them",
+  "othersTheyOwe": "They owe me",
+  "othersHolding": "I'm holding for them",
+  "resetBalanceTooltip": "Reset balance",
+  "debtButton": "Debt",
+  "debtSheetTitle": "Debt",
+  "debtModeAddTooltip": "Add to current amounts",
+  "debtModeSubtractTooltip": "Subtract from current amounts",
+  "newTransactionTooltip": "Record transaction",
+  "resetBalanceTitle": "Reset account balance",
+  "resetBalanceHint": "New balance",
+  "resetBalanceApply": "Apply",
+  "balanceAdjustment": "Balance reset",
+  "myExpenses": "My Expenses",
+  "totalSurplusesDeficits": "Total Surpluses / Deficits",
+  "recentTransactions": "Recent Transactions",
+  "debtRecordsTab": "Debt records",
+  "transactionRecordsTab": "Transaction records",
+  "noDebtRecordsYet": "No debt records yet",
+  "debtRecordUntitled": "Debt update",
+  "debtRecordModeAdd": "Add",
+  "debtRecordModeSubtract": "Subtract",
+  "debtRecordModeSet": "Set",
+  "debtRecordDetailTitle": "Debt record",
+  "debtRecordFieldMode": "Change type",
+  "debtRecordFieldIOwe": "I owe them",
+  "debtRecordFieldTheyOwe": "They owe me",
+  "debtRecordArrow": "{from} → {to}",
+  "@debtRecordArrow": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteDebtRecordTitle": "Delete debt record",
+  "deleteDebtRecordBody": "Remove this record from the log? Account balances will not change.",
+  "noTransactionsYet": "No transactions yet",
+  "validationAccountNameRequired": "Enter an account name",
+  "validationOpeningBalanceInvalid": "Enter a valid number for opening balance",
+  "validationAmountRequired": "Enter an amount",
+  "validationAmountPositive": "Amount must be greater than zero",
+  "validationNumberInvalid": "Enter a valid number",
+  "validationTransferNeedsAccount": "Add another account before transferring",
+  "myAccounts": "My Accounts",
+  "newButton": "New",
+  "searchAccountsHint": "Search accounts",
+  "noAccountsYet": "No accounts yet. Add one!",
+  "noAccounts": "No accounts",
+  "noAccountsMatch": "No accounts match \"{query}\"",
+  "@noAccountsMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionCount": "{count, plural, =1{1 transaction} other{{count} transactions}}",
+  "@transactionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeWallet": "Wallet",
+  "badgeMyExpenses": "My Expenses",
+  "badgeOthers": "Others",
+  "accountTypeWallet": "Wallet",
+  "accountTypeMyExpenses": "My Expenses",
+  "accountTypeOthersMoney": "Others Money",
+  "txnCountShort": "{count} txns",
+  "@txnCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "renameAccountMenu": "Rename account",
+  "renameAccountTitle": "Rename account",
+  "deleteAccountMenu": "Delete Account",
+  "deleteAccountTitle": "Delete Account",
+  "deleteAccountBody": "This will delete all transactions too. Continue?",
+  "cancel": "Cancel",
+  "save": "Save",
+  "delete": "Delete",
+  "deleteTransactionTitle": "Delete Transaction",
+  "deleteTransactionBody": "Are you sure?",
+  "newAccountTitle": "New Account",
+  "accountNameHint": "Account Name",
+  "typeWallet": "Wallet",
+  "typeMyExpenses": "My Expenses",
+  "typeOthersMoney": "Others Money",
+  "openingBalanceHint": "Opening Balance",
+  "create": "Create",
+  "newTransactionTitle": "New Transaction — {name}",
+  "@newTransactionTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "amountHint": "Amount",
+  "noteOptionalHint": "Note (optional)",
+  "transferToHint": "Transfer To",
+  "add": "Add",
+  "txnIn": "In",
+  "txnOut": "Out",
+  "txnTransfer": "Transfer",
+  "detailMoneyIn": "Money in",
+  "detailMoneyOut": "Money out",
+  "detailTransfer": "Transfer",
+  "noteLabel": "Note",
+  "noNoteAdded": "No note added",
+  "fieldAccount": "Account",
+  "fieldDate": "Date",
+  "fieldTo": "To",
+  "fieldFrom": "From",
+  "fieldLinkedAccount": "Linked account",
+  "openingBalance": "Opening Balance",
+  "moneyIn": "Money In",
+  "moneyOut": "Money Out",
+  "transferToName": "Transfer to {name}",
+  "@transferToName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transferFromName": "Transfer from {name}",
+  "@transferFromName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
+}

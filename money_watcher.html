@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Money Watcher</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #1a1d26;
+      --text: #e8e9ed;
+      --muted: #9aa0b0;
+      --faint: #6b7280;
+      --border: #2d3340;
+      --primary: #7c6cf0;
+      --primary-dim: #5a4fcf;
+      --green: #4ade80;
+      --red: #f87171;
+      --orange: #fb923c;
+      --blue: #60a5fa;
+      --input: #141820;
+    }
+    [data-theme="light"] {
+      --bg: #f4f5f8;
+      --card: #ffffff;
+      --text: #1a1d26;
+      --muted: #5c6370;
+      --faint: #8b92a1;
+      --border: #dde1ea;
+      --input: #f0f2f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+    }
+    [dir="rtl"] { text-align: right; }
+    .app-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: var(--bg); z-index: 10;
+    }
+    .app-bar h1 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+    .app-bar-actions { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 0.85rem;
+    }
+    .icon-btn:hover { border-color: var(--primary); }
+    .nav {
+      display: flex; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border);
+    }
+    .nav button {
+      flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); font-weight: 600; cursor: pointer;
+    }
+    .nav button.active { border-color: var(--primary); color: var(--primary); background: rgba(124,108,240,0.12); }
+    main { padding: 16px; padding-bottom: 88px; max-width: 560px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #7c6cf0, #5a4fcf); border-radius: 20px; padding: 24px; text-align: center;
+      color: #fff;
+    }
+    .hero .sub { font-size: 0.7rem; letter-spacing: 0.12em; opacity: 0.75; }
+    .hero .big { font-size: 2rem; font-weight: 800; margin-top: 8px; }
+    .row2 { display: flex; gap: 10px; margin-top: 12px; }
+    .mini {
+      flex: 1; background: var(--card); border-radius: 14px; padding: 14px; border: 1px solid var(--border);
+    }
+    .mini .lbl { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .mini .amt { font-size: 1.05rem; font-weight: 700; margin-top: 6px; }
+    .line { display: flex; justify-content: space-between; padding: 6px 4px; font-size: 0.9rem; }
+    .summary {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; background: var(--card); border-radius: 14px; margin-top: 8px;
+      border: 1px solid var(--border);
+    }
+    .summary strong { font-size: 0.95rem; }
+    .tabs { display: flex; gap: 8px; margin-top: 16px; }
+    .tabs button {
+      flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); cursor: pointer; font-weight: 600; font-size: 0.8rem; color: var(--muted);
+    }
+    .tabs button.on { border-color: var(--primary); color: var(--primary); background: rgba(124,108,240,0.12); }
+    .list { margin-top: 10px; }
+    .tile {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
+      margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px;
+    }
+    .tile:hover { border-color: var(--primary); }
+    .tile small { color: var(--muted); font-size: 0.72rem; }
+    .tile .title { font-weight: 600; font-size: 0.9rem; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tile .amt { font-weight: 700; white-space: nowrap; }
+    .search {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); margin-bottom: 10px;
+    }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none; border-radius: 20px;
+      padding: 8px 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; }
+    .badge-wallet { background: rgba(96,165,250,0.15); color: var(--blue); }
+    .badge-exp { background: rgba(124,108,240,0.2); color: var(--primary); }
+    .badge-oth { background: rgba(251,146,60,0.15); color: var(--orange); }
+    .acc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .acc-bal { font-size: 1.5rem; font-weight: 800; margin-top: 8px; }
+    .acc-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; justify-content: flex-end; }
+    .acc-actions button {
+      border: none; border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 0.78rem; font-weight: 600;
+      background: var(--input); color: var(--text);
+    }
+    .fab-txn {
+      width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 1.1rem; border: none; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(124,108,240,0.45);
+    }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; display: flex; border-top: 1px solid var(--border);
+      background: var(--bg); padding: 8px 12px 12px; gap: 8px; max-width: 560px; margin: 0 auto;
+    }
+    .bottom-nav button {
+      flex: 1; padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--card);
+      color: var(--muted); font-weight: 600; cursor: pointer;
+    }
+    .bottom-nav button.on { color: var(--primary); border-color: var(--primary); }
+    .modal-back {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: flex-end;
+      justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-back.show { display: flex; }
+    .modal {
+      background: var(--card); color: var(--text); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px;
+      max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--border);
+    }
+    .modal h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--input); color: var(--text); margin-bottom: 10px; font-size: 0.95rem;
+    }
+    .err { color: var(--red); font-size: 0.75rem; margin: -6px 0 8px; }
+    .type-row { display: flex; gap: 8px; margin: 8px 0; }
+    .type-row button {
+      flex: 1; padding: 9px; border-radius: 10px; border: 1.5px solid var(--border); background: transparent;
+      cursor: pointer; font-size: 0.72rem; font-weight: 600; color: var(--muted);
+    }
+    .type-row button.on-wallet { border-color: var(--green); color: var(--green); background: rgba(74,222,128,0.08); }
+    .type-row button.on-exp { border-color: var(--primary); color: var(--primary); background: rgba(124,108,240,0.1); }
+    .type-row button.on-oth { border-color: var(--blue); color: var(--blue); background: rgba(96,165,250,0.08); }
+    .type-row button.on-in { border-color: var(--green); color: var(--green); background: rgba(74,222,128,0.08); }
+    .type-row button.on-out { border-color: var(--red); color: var(--red); background: rgba(248,113,113,0.08); }
+    .type-row button.on-tr { border-color: var(--blue); color: var(--blue); background: rgba(96,165,250,0.08); }
+    .row-btns { display: flex; gap: 10px; margin-top: 8px; }
+    .row-btns button { flex: 1; padding: 10px; border-radius: 10px; cursor: pointer; font-weight: 600; }
+    .btn-outline { border: 1px solid var(--border); background: transparent; color: var(--text); }
+    .debt-modes { display: flex; gap: 8px; margin: 10px 0; }
+    .debt-modes button {
+      flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--input);
+      cursor: pointer; font-size: 1.1rem;
+    }
+    .debt-modes button.on { border-color: var(--primary); background: rgba(124,108,240,0.15); }
+    .hint { font-size: 0.72rem; color: var(--muted); margin: 4px 0 8px; line-height: 1.35; }
+    .menu-wrap { position: relative; }
+    .menu { display: none; position: absolute; top: 100%; right: 0; margin-top: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; min-width: 180px; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+    [dir="rtl"] .menu { right: auto; left: 0; }
+    .menu.show { display: block; }
+    .menu button {
+      display: block; width: 100%; text-align: start; padding: 10px 14px; border: none; background: none;
+      color: var(--text); cursor: pointer; font-size: 0.88rem;
+    }
+    .menu button:hover { background: var(--input); }
+    .menu hr { margin: 0; border: none; border-top: 1px solid var(--border); }
+    .danger { color: var(--red) !important; }
+    .empty { text-align: center; color: var(--faint); padding: 28px 12px; font-size: 0.9rem; }
+    .detail-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .detail-bar .icon-btn { padding: 8px; }
+  </style>
+</head>
+<body data-theme="dark">
+  <div id="root"></div>
+  <script>
+(function () {
+  const LS = "money_watcher_html_v1";
+  const STR = {
+    en: {
+      appTitle: "Money Watcher", navOverview: "Overview", navAccounts: "Accounts",
+      light: "Light", dark: "Dark", toEn: "English", toAr: "العربية",
+      surplusesDeficitsTitle: "SURPLUSES / DEFICITS", availableMoney: "Available Money",
+      othersHoldings: "Held for others", totalIOweThem: "Total I owe (others)", totalTheyOweMe: "Total owed to me (others)",
+      myExpenses: "My Expenses", totalSurplusesDeficits: "Total Surpluses / Deficits",
+      debtRecordsTab: "Debt records", transactionRecordsTab: "Transaction records",
+      noDebtRecordsYet: "No debt records yet", noTransactionsYet: "No transactions yet",
+      myAccounts: "My Accounts", newButton: "New", searchAccountsHint: "Search accounts",
+      noAccountsYet: "No accounts yet. Add one!", noAccountsMatch: "No accounts match",
+      othersIOwe: "I owe them", othersTheyOwe: "They owe me", othersHolding: "I'm holding for them",
+      accountTypeWallet: "Wallet", accountTypeMyExpenses: "My Expenses", accountTypeOthersMoney: "Others Money",
+      badgeWallet: "Wallet", badgeMyExpenses: "My Expenses", badgeOthers: "Others",
+      resetBalanceTooltip: "Reset balance", debtButton: "Debt", newTransactionTooltip: "Record transaction",
+      debtSheetTitle: "Debt", debtModeAdd: "Add to current amounts", debtModeSubtract: "Subtract from current amounts",
+      cancel: "Cancel", save: "Save", delete: "Delete", create: "Create",
+      newAccountTitle: "New Account", accountNameHint: "Account Name", openingBalanceHint: "Opening Balance",
+      typeWallet: "Wallet", typeMyExpenses: "My Expenses", typeOthersMoney: "Others Money",
+      amountHint: "Amount", noteOptionalHint: "Note (optional)", transferToHint: "Transfer To",
+      newTransactionTitle: "New Transaction — {name}",
+      txnIn: "In", txnOut: "Out", txnTransfer: "Transfer", add: "Add",
+      resetBalanceTitle: "Reset account balance", resetBalanceHint: "New balance", resetBalanceApply: "Apply",
+      renameAccountMenu: "Rename account", renameAccountTitle: "Rename account", deleteAccountMenu: "Delete Account",
+      deleteAccountTitle: "Delete Account", deleteAccountBody: "This will delete all transactions too. Continue?",
+      deleteTransactionTitle: "Delete Transaction", deleteTransactionBody: "Are you sure?",
+      deleteDebtRecordTitle: "Delete debt record", deleteDebtRecordBody: "Remove this record from the log? Account balances will not change.",
+      validationAccountNameRequired: "Enter an account name", validationOpeningBalanceInvalid: "Enter a valid number for opening balance",
+      validationAmountRequired: "Enter an amount", validationAmountPositive: "Amount must be greater than zero",
+      validationNumberInvalid: "Enter a valid number", validationTransferNeedsAccount: "Add another account before transferring",
+      debtRecordUntitled: "Debt update", debtRecordDetailTitle: "Debt record",
+      debtRecordModeAdd: "Add", debtRecordModeSubtract: "Subtract", debtRecordModeSet: "Set",
+      openingBalance: "Opening Balance", moneyIn: "Money In", moneyOut: "Money Out", balanceAdjustment: "Balance reset",
+      noteLabel: "Note", noNoteAdded: "No note added", fieldAccount: "Account", fieldDate: "Date",
+      detailMoneyIn: "Money in", detailMoneyOut: "Money out", detailTransfer: "Transfer", fieldTo: "To", fieldFrom: "From",
+      txnCountShort: "txns", transactionCount: "transactions"
+    },
+    ar: {
+      appTitle: "مراقب المال", navOverview: "نظرة عامة", navAccounts: "الحسابات",
+      light: "الوضع الفاتح", dark: "الوضع الداكن", toEn: "English", toAr: "العربية",
+      surplusesDeficitsTitle: "الفوائض / العجز", availableMoney: "المال المتاح",
+      othersHoldings: "محتفظ به للآخرين", totalIOweThem: "إجمالي ما أدين به (للآخرين)", totalTheyOweMe: "إجمالي ما لي عند الآخرين",
+      myExpenses: "مصاريفي", totalSurplusesDeficits: "إجمالي الفوائض / العجز",
+      debtRecordsTab: "سجل الدين", transactionRecordsTab: "سجل الحركات",
+      noDebtRecordsYet: "لا توجد سجلات دين بعد", noTransactionsYet: "لا توجد حركات بعد",
+      myAccounts: "حساباتي", newButton: "جديد", searchAccountsHint: "البحث في الحسابات",
+      noAccountsYet: "لا توجد حسابات بعد. أضف حسابًا!", noAccountsMatch: "لا يوجد حساب يطابق",
+      othersIOwe: "أنا أدين لهم", othersTheyOwe: "هم يدينون لي", othersHolding: "أحتفظ لهم به",
+      accountTypeWallet: "محفظة", accountTypeMyExpenses: "مصاريفي", accountTypeOthersMoney: "مال الآخرين",
+      badgeWallet: "محفظة", badgeMyExpenses: "مصاريفي", badgeOthers: "الآخرون",
+      resetBalanceTooltip: "إعادة تعيين الرصيد", debtButton: "دين", newTransactionTooltip: "تسجيل حركة",
+      debtSheetTitle: "الديون", debtModeAdd: "إضافة للقيم الحالية", debtModeSubtract: "طرح من القيم الحالية",
+      cancel: "إلغاء", save: "حفظ", delete: "حذف", create: "إنشاء",
+      newAccountTitle: "حساب جديد", accountNameHint: "اسم الحساب", openingBalanceHint: "الرصيد الافتتاحي",
+      typeWallet: "محفظة", typeMyExpenses: "مصاريفي", typeOthersMoney: "مال الآخرين",
+      amountHint: "المبلغ", noteOptionalHint: "ملاحظة (اختياري)", transferToHint: "تحويل إلى",
+      newTransactionTitle: "حركة جديدة — {name}",
+      txnIn: "وارد", txnOut: "صادر", txnTransfer: "تحويل", add: "إضافة",
+      resetBalanceTitle: "إعادة تعيين رصيد الحساب", resetBalanceHint: "الرصيد الجديد", resetBalanceApply: "تطبيق",
+      renameAccountMenu: "إعادة تسمية الحساب", renameAccountTitle: "إعادة تسمية الحساب", deleteAccountMenu: "حذف الحساب",
+      deleteAccountTitle: "حذف الحساب", deleteAccountBody: "سيُحذف كل الحركات أيضًا. المتابعة؟",
+      deleteTransactionTitle: "حذف الحركة", deleteTransactionBody: "هل أنت متأكد؟",
+      deleteDebtRecordTitle: "حذف سجل الدين", deleteDebtRecordBody: "إزالة هذا السجل من السجل؟ أرصدة الحسابات لن تتغير.",
+      validationAccountNameRequired: "أدخل اسم الحساب", validationOpeningBalanceInvalid: "أدخل رقمًا صالحًا للرصيد الافتتاحي",
+      validationAmountRequired: "أدخل المبلغ", validationAmountPositive: "يجب أن يكون المبلغ أكبر من صفر",
+      validationNumberInvalid: "أدخل رقمًا صالحًا", validationTransferNeedsAccount: "أضف حسابًا آخر قبل التحويل",
+      debtRecordUntitled: "تحديث دين", debtRecordDetailTitle: "سجل دين",
+      debtRecordModeAdd: "إضافة", debtRecordModeSubtract: "طرح", debtRecordModeSet: "تعيين",
+      openingBalance: "الرصيد الافتتاحي", moneyIn: "مال وارد", moneyOut: "مال صادر", balanceAdjustment: "إعادة تعيين الرصيد",
+      noteLabel: "ملاحظة", noNoteAdded: "لا توجد ملاحظة", fieldAccount: "الحساب", fieldDate: "التاريخ",
+      detailMoneyIn: "مال وارد", detailMoneyOut: "مال صادر", detailTransfer: "تحويل", fieldTo: "إلى", fieldFrom: "من",
+      txnCountShort: "حركة", transactionCount: "حركات"
+    }
+  };
+
+  function t(k) {
+    var loc = state.locale === "ar" ? "ar" : "en";
+    return (STR[loc] && STR[loc][k]) || STR.en[k] || k;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function fmtNum(n) {
+    var loc = state.locale === "ar" ? "ar-SA" : "en-US";
+    return new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  }
+
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    var loc = state.locale === "ar" ? "ar-SA" : "en-US";
+    return d.toLocaleString(loc, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function nowIso() { return new Date().toISOString(); }
+
+  function bump(acc) { acc.lastUpdated = nowIso(); }
+
+  function adjustHolding(acc, delta) {
+    if (acc.type !== "others") return;
+    acc.holdingForThem = Math.max(0, (acc.holdingForThem || 0) + delta);
+  }
+
+  var state = load();
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (raw) {
+        var j = JSON.parse(raw);
+        return {
+          theme: j.theme || "dark",
+          locale: j.locale || "ar",
+          tab: j.tab || "overview",
+          detailId: j.detailId || null,
+          search: j.search || "",
+          ovRec: j.ovRec != null ? j.ovRec : 0,
+          dtRec: j.dtRec != null ? j.dtRec : 0,
+          accounts: j.accounts || [],
+          transactions: j.transactions || [],
+          debtRecords: j.debtRecords || []
+        };
+      }
+    } catch (e) {}
+    return { theme: "dark", locale: "ar", tab: "overview", detailId: null, search: "", ovRec: 0, dtRec: 0, accounts: [], transactions: [], debtRecords: [] };
+  }
+
+  function save() {
+    localStorage.setItem(LS, JSON.stringify(state));
+  }
+
+  function accById(id) { return state.accounts.find(function (a) { return a.id === id; }); }
+
+  function availableMoney() {
+    return state.accounts.filter(function (a) { return a.type === "wallet"; }).reduce(function (s, a) { return s + a.balance; }, 0);
+  }
+  function othersHoldingsTotal() {
+    return state.accounts.filter(function (a) { return a.type === "others"; }).reduce(function (s, a) { return s + (a.holdingForThem || 0); }, 0);
+  }
+  function totalIOwe() {
+    return state.accounts.filter(function (a) { return a.type === "others"; }).reduce(function (s, a) { return s + (a.iOweThem || 0); }, 0);
+  }
+  function totalTheyOwe() {
+    return state.accounts.filter(function (a) { return a.type === "others"; }).reduce(function (s, a) { return s + (a.theyOweMe || 0); }, 0);
+  }
+  function expensesTotal() {
+    return state.accounts.filter(function (a) { return a.type === "expenses"; }).reduce(function (s, a) { return s + a.balance; }, 0);
+  }
+  function surplusesDeficits() { return availableMoney() - othersHoldingsTotal(); }
+  function totalSurplusesDeficits() { return surplusesDeficits() - expensesTotal(); }
+
+  function txnsForAcc(id) {
+    return state.transactions.filter(function (t) { return t.accountId === id; }).sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+  }
+  function debtForAcc(id) {
+    return state.debtRecords.filter(function (d) { return d.accountId === id; }).sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+  }
+  function recentTxns() {
+    var a = state.transactions.slice().sort(function (x, y) { return new Date(y.date) - new Date(x.date); });
+    return a.slice(0, 20);
+  }
+  function recentDebts() {
+    var a = state.debtRecords.slice().sort(function (x, y) { return new Date(y.date) - new Date(x.date); });
+    return a.slice(0, 20);
+  }
+
+  function displayNote(note) {
+    if (note === "Opening Balance") return t("openingBalance");
+    if (note === "Money In") return t("moneyIn");
+    if (note === "Money Out") return t("moneyOut");
+    if (note === "Balance reset") return t("balanceAdjustment");
+    var m = /^Transfer to (.+)$/.exec(note);
+    if (m) return (state.locale === "ar" ? "تحويل إلى " : "Transfer to ") + m[1];
+    m = /^Transfer from (.+)$/.exec(note);
+    if (m) return (state.locale === "ar" ? "تحويل من " : "Transfer from ") + m[1];
+    return note;
+  }
+
+  function transferSiblingId(tid) {
+    var m = /^(.+)-([ab])$/.exec(tid);
+    if (!m) return null;
+    return m[2] === "a" ? m[1] + "-b" : m[1] + "-a";
+  }
+  function txnById(id) { return state.transactions.find(function (t) { return t.id === id; }); }
+
+  function deleteTransaction(tid) {
+    var txn = txnById(tid);
+    if (!txn) return;
+    var sid = transferSiblingId(tid);
+    var sib = sid ? txnById(sid) : null;
+
+    if (sib && txn.linkedAccountId && sib.linkedAccountId) {
+      if (txn.type === "transfer" && sib.type === "in") {
+        var fromAcc = accById(txn.accountId);
+        var toAcc = accById(sib.accountId);
+        fromAcc.balance += txn.amount;
+        toAcc.balance -= sib.amount;
+        adjustHolding(fromAcc, txn.amount);
+        adjustHolding(toAcc, -sib.amount);
+        bump(fromAcc); bump(toAcc);
+      } else if (txn.type === "in" && sib.type === "transfer") {
+        var toA = accById(txn.accountId);
+        var fromA = accById(sib.accountId);
+        toA.balance -= txn.amount;
+        fromA.balance += sib.amount;
+        adjustHolding(toA, -txn.amount);
+        adjustHolding(fromA, sib.amount);
+        bump(toA); bump(fromA);
+      }
+      state.transactions = state.transactions.filter(function (t) { return t.id !== tid && t.id !== sid; });
+      save(); render(); return;
+    }
+
+    var acc = accById(txn.accountId);
+    if (txn.type === "in") {
+      acc.balance -= txn.amount;
+      adjustHolding(acc, -txn.amount);
+    } else if (txn.type === "out") {
+      acc.balance += txn.amount;
+      adjustHolding(acc, txn.amount);
+    } else if (txn.type === "transfer") {
+      acc.balance += txn.amount;
+      adjustHolding(acc, txn.amount);
+      if (!sib) {
+        var linked = state.transactions.filter(function (t) { return t.linkedAccountId === acc.id && t.id !== tid; });
+        if (linked.length) {
+          var lt = linked[0];
+          var lac = accById(lt.accountId);
+          lac.balance -= txn.amount;
+          adjustHolding(lac, -txn.amount);
+          bump(lac);
+          state.transactions = state.transactions.filter(function (x) { return x.id !== lt.id; });
+        }
+      }
+    }
+    bump(acc);
+    state.transactions = state.transactions.filter(function (t) { return t.id !== tid; });
+    save(); render();
+  }
+
+  function addTransaction(accountId, type, amount, note, transferToId) {
+    var id = String(Date.now());
+    var acc = accById(accountId);
+    var nt = (note || "").trim();
+    if (type === "in") {
+      acc.balance += amount;
+      adjustHolding(acc, amount);
+      state.transactions.push({ id: id, accountId: accountId, type: "in", amount: amount, note: nt || "Money In", date: nowIso() });
+      bump(acc);
+    } else if (type === "out") {
+      acc.balance -= amount;
+      adjustHolding(acc, -amount);
+      state.transactions.push({ id: id, accountId: accountId, type: "out", amount: amount, note: nt || "Money Out", date: nowIso() });
+      bump(acc);
+    } else if (type === "transfer" && transferToId) {
+      var to = accById(transferToId);
+      acc.balance -= amount;
+      to.balance += amount;
+      adjustHolding(acc, -amount);
+      adjustHolding(to, amount);
+      var on = nt ? nt : ("Transfer to " + to.name);
+      var inn = nt ? nt : ("Transfer from " + acc.name);
+      state.transactions.push({ id: id + "-a", accountId: accountId, type: "transfer", amount: amount, note: on, date: nowIso(), linkedAccountId: transferToId });
+      state.transactions.push({ id: id + "-b", accountId: transferToId, type: "in", amount: amount, note: inn, date: nowIso(), linkedAccountId: accountId });
+      bump(acc); bump(to);
+    }
+    save(); render();
+  }
+
+  function resetBalance(accountId, newBal) {
+    var acc = accById(accountId);
+    var delta = newBal - acc.balance;
+    if (delta === 0) return;
+    var id = String(Date.now());
+    if (delta > 0) {
+      acc.balance += delta;
+      adjustHolding(acc, delta);
+      state.transactions.push({ id: id, accountId: accountId, type: "in", amount: delta, note: "Balance reset", date: nowIso() });
+    } else {
+      var out = -delta;
+      acc.balance -= out;
+      adjustHolding(acc, -out);
+      state.transactions.push({ id: id, accountId: accountId, type: "out", amount: out, note: "Balance reset", date: nowIso() });
+    }
+    bump(acc); save(); render();
+  }
+
+  function updateOthersBreakdown(accountId, iOwe, theyOwe, hold) {
+    var acc = accById(accountId);
+    if (acc.type !== "others") return;
+    acc.iOweThem = iOwe; acc.theyOweMe = theyOwe; acc.holdingForThem = hold;
+    bump(acc); save();
+  }
+
+  function addDebtRecord(rec) { state.debtRecords.push(rec); bump(accById(rec.accountId)); save(); }
+
+  function addAccount(name, type, opening) {
+    var id = String(Date.now());
+    state.accounts.push({
+      id: id, name: name, type: type, balance: opening,
+      lastUpdated: nowIso(), iOweThem: 0, theyOweMe: 0,
+      holdingForThem: type === "others" && opening !== 0 ? opening : 0
+    });
+    if (opening !== 0) {
+      state.transactions.push({ id: id + "-ob", accountId: id, type: "in", amount: opening, note: "Opening Balance", date: nowIso() });
+    }
+    bump(accById(id)); save(); render();
+  }
+
+  function renameAccount(id, name) {
+    var a = accById(id); if (!a) return;
+    a.name = name.trim(); bump(a); save(); render();
+  }
+
+  function deleteAccount(id) {
+    state.accounts = state.accounts.filter(function (a) { return a.id !== id; });
+    state.transactions = state.transactions.filter(function (t) { return t.accountId !== id && t.linkedAccountId !== id; });
+    state.debtRecords = state.debtRecords.filter(function (d) { return d.accountId !== id; });
+    if (state.detailId === id) state.detailId = null;
+    save(); render();
+  }
+
+  function deleteDebtRecord(id) {
+    state.debtRecords = state.debtRecords.filter(function (d) { return d.id !== id; });
+    save(); render();
+  }
+
+  var modal = null;
+
+  function openModal(m) { modal = m; render(); }
+  function closeModal() { modal = null; render(); }
+
+  function render() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    document.documentElement.setAttribute("dir", state.locale === "ar" ? "rtl" : "ltr");
+    document.documentElement.setAttribute("lang", state.locale === "ar" ? "ar" : "en");
+
+    var h = "";
+    h += '<div class="app-bar"><h1>' + escapeHtml(t("appTitle")) + '</h1><div class="app-bar-actions">';
+    h += '<button type="button" class="icon-btn" onclick="MW.toggleLocale()">' + (state.locale === "ar" ? t("toEn") : t("toAr")) + '</button>';
+    h += '<button type="button" class="icon-btn" onclick="MW.toggleTheme()">' + (state.theme === "dark" ? t("light") : t("dark")) + '</button></div></div>';
+
+    if (!state.detailId) {
+      h += '<nav class="nav">';
+      h += '<button type="button" class="' + (state.tab === "overview" ? "active" : "") + '" onclick="MW.setTab(\'overview\')">' + escapeHtml(t("navOverview")) + '</button>';
+      h += '<button type="button" class="' + (state.tab === "accounts" ? "active" : "") + '" onclick="MW.setTab(\'accounts\')">' + escapeHtml(t("navAccounts")) + '</button></nav>';
+    }
+
+    h += '<main>';
+    if (state.detailId) {
+      h += renderDetail(state.detailId);
+    } else if (state.tab === "overview") {
+      h += renderOverview();
+    } else {
+      h += renderAccountsList();
+    }
+    h += "</main>";
+
+    if (!state.detailId) {
+      h += '<nav class="bottom-nav">';
+      h += '<button type="button" class="' + (state.tab === "overview" ? "on" : "") + '" onclick="MW.setTab(\'overview\')">' + escapeHtml(t("navOverview")) + '</button>';
+      h += '<button type="button" class="' + (state.tab === "accounts" ? "on" : "") + '" onclick="MW.setTab(\'accounts\')">' + escapeHtml(t("navAccounts")) + '</button></nav>';
+    }
+
+    h += renderModal();
+    document.getElementById("root").innerHTML = h;
+  }
+
+  function renderOverview() {
+    var sd = surplusesDeficits();
+    var ts = totalSurplusesDeficits();
+    var h = "";
+    h += '<div class="hero"><div class="sub">' + escapeHtml(t("surplusesDeficitsTitle")) + '</div>';
+    h += '<div class="big" style="color:' + (sd >= 0 ? "#bbf7d0" : "#fecaca") + '">' + (sd < 0 ? "-" : "") + fmtNum(Math.abs(sd)) + '</div></div>';
+    h += '<div class="row2"><div class="mini"><div class="lbl">' + escapeHtml(t("availableMoney")) + '</div><div class="amt" style="color:var(--primary)">' + fmtNum(availableMoney()) + '</div></div>';
+    h += '<div class="mini"><div class="lbl">' + escapeHtml(t("othersHoldings")) + '</div><div class="amt" style="color:var(--orange)">' + fmtNum(othersHoldingsTotal()) + '</div></div></div>';
+    h += '<div class="line"><span>' + escapeHtml(t("totalIOweThem")) + '</span><span style="color:var(--red);font-weight:700">' + fmtNum(totalIOwe()) + '</span></div>';
+    h += '<div class="line"><span>' + escapeHtml(t("totalTheyOweMe")) + '</span><span style="color:var(--green);font-weight:700">' + fmtNum(totalTheyOwe()) + '</span></div>';
+    h += '<div class="summary"><span>' + escapeHtml(t("myExpenses")) + '</span><strong>' + fmtNum(expensesTotal()) + '</strong></div>';
+    h += '<div class="summary"><span>' + escapeHtml(t("totalSurplusesDeficits")) + '</span><strong style="color:' + (ts >= 0 ? "var(--green)" : "var(--red)") + '">' + fmtNum(ts) + '</strong></div>';
+
+    h += '<div class="tabs">';
+    h += '<button type="button" class="' + (state.ovRec === 0 ? "on" : "") + '" onclick="MW.setOvRec(0)">' + escapeHtml(t("debtRecordsTab")) + '</button>';
+    h += '<button type="button" class="' + (state.ovRec === 1 ? "on" : "") + '" onclick="MW.setOvRec(1)">' + escapeHtml(t("transactionRecordsTab")) + '</button></div><div class="list">';
+
+    if (state.ovRec === 0) {
+      var dr = recentDebts();
+      if (!dr.length) h += '<div class="empty">' + escapeHtml(t("noDebtRecordsYet")) + '</div>';
+      else dr.forEach(function (d) {
+        var an = (accById(d.accountId) || {}).name || "?";
+        h += '<div class="tile" onclick="MW.openDebtDetail(\'' + d.id + '\')"><div><div class="title">' + escapeHtml(d.note.trim() ? displayNote(d.note) : t("debtRecordUntitled")) + '</div>';
+        h += '<small>' + escapeHtml(an) + " · " + fmtDate(d.date) + '</small></div>';
+        h += '<span class="amt" style="color:var(--primary);font-size:0.8rem">' + escapeHtml(d.mode === "add" ? t("debtRecordModeAdd") : d.mode === "subtract" ? t("debtRecordModeSubtract") : t("debtRecordModeSet")) + '</span></div>';
+      });
+    } else {
+      var tr = recentTxns();
+      if (!tr.length) h += '<div class="empty">' + escapeHtml(t("noTransactionsYet")) + '</div>';
+      else tr.forEach(function (x) {
+        var an = (accById(x.accountId) || {}).name || "?";
+        var col = x.type === "in" ? "var(--green)" : x.type === "transfer" ? "var(--blue)" : "var(--red)";
+        var sg = x.type === "in" ? "+" : x.type === "transfer" ? "⇄ " : "-";
+        h += '<div class="tile" onclick="MW.openTxnDetail(\'' + x.id + '\')"><div><div class="title">' + escapeHtml(displayNote(x.note)) + '</div>';
+        h += '<small>' + escapeHtml(an) + " · " + fmtDate(x.date) + '</small></div><span class="amt" style="color:' + col + '">' + sg + fmtNum(x.amount) + '</span></div>';
+      });
+    }
+    h += "</div>";
+    return h;
+  }
+
+  function filteredAccounts() {
+    var q = (state.search || "").trim().toLowerCase();
+    var list = state.accounts.filter(function (a) { return !q || a.name.toLowerCase().indexOf(q) >= 0; });
+    return list.sort(function (a, b) { return new Date(b.lastUpdated) - new Date(a.lastUpdated); });
+  }
+
+  function renderAccountsList() {
+    var h = '<div class="toolbar"><span style="font-weight:700;font-size:1.05rem">' + escapeHtml(t("myAccounts")) + '</span>';
+    h += '<button type="button" class="btn-primary" onclick="MW.openNewAccount()">' + escapeHtml(t("newButton")) + '</button></div>';
+    h += '<input class="search" placeholder="' + escapeHtml(t("searchAccountsHint")) + '" value="' + escapeHtml(state.search) + '" oninput="MW.setSearch(this.value)" />';
+    var list = filteredAccounts();
+    if (!state.accounts.length) h += '<div class="empty">' + escapeHtml(t("noAccountsYet")) + '</div>';
+    else if (!list.length) h += '<div class="empty">' + escapeHtml(t("noAccountsMatch")) + '</div>';
+    else list.forEach(function (a) {
+      var badge = a.type === "wallet" ? "badge-wallet" : a.type === "expenses" ? "badge-exp" : "badge-oth";
+      var bt = a.type === "wallet" ? t("badgeWallet") : a.type === "expenses" ? t("badgeMyExpenses") : t("badgeOthers");
+      var main = a.type === "others" ? (a.holdingForThem || 0) : a.balance;
+      var col = a.type !== "others" && a.balance < 0 ? "var(--red)" : "inherit";
+      h += '<div class="card" data-aid="' + a.id + '" onclick="if(!event.target.closest(\'button\'))MW.openDetail(\'' + a.id + '\')"><div class="acc-head"><div style="flex:1"><div style="font-weight:700">' + escapeHtml(a.name) + '</div>';
+      h += '<span class="badge ' + badge + '">' + escapeHtml(bt) + '</span></div></div>';
+      h += '<div class="acc-bal" style="color:' + col + '">' + fmtNum(main) + '</div>';
+      if (a.type === "others") {
+        h += '<div style="font-size:0.72rem;color:var(--muted);margin-top:6px">' + escapeHtml(t("othersHolding")) + '</div>';
+        h += '<div class="line" style="font-size:0.8rem"><span>' + escapeHtml(t("othersIOwe")) + '</span><span>' + fmtNum(a.iOweThem || 0) + '</span></div>';
+        h += '<div class="line" style="font-size:0.8rem"><span>' + escapeHtml(t("othersTheyOwe")) + '</span><span>' + fmtNum(a.theyOweMe || 0) + '</span></div>';
+      }
+      var n = txnsForAcc(a.id).length;
+      h += '<div class="acc-actions"><span style="font-size:0.72rem;color:var(--muted);flex:1">' + n + " " + escapeHtml(t("txnCountShort")) + '</span>';
+      h += '<button type="button" class="icon-btn" title="' + escapeHtml(t("resetBalanceTooltip")) + '" onclick="event.stopPropagation();MW.openReset(\'' + a.id + '\')">↻</button>';
+      if (a.type === "others") h += '<button type="button" onclick="event.stopPropagation();MW.openDebt(\'' + a.id + '\')" style="color:var(--primary)">' + escapeHtml(t("debtButton")) + '</button>';
+      h += '<button type="button" class="fab-txn" title="' + escapeHtml(t("newTransactionTooltip")) + '" onclick="event.stopPropagation();MW.openTxn(\'' + a.id + '\')">⇄</button></div></div>';
+    });
+    return h;
+  }
+
+  function renderDetail(id) {
+    var a = accById(id);
+    if (!a) { state.detailId = null; save(); return ""; }
+    var h = '<div class="app-bar" style="border-bottom:none"><button type="button" class="icon-btn" onclick="MW.closeDetail()">←</button>';
+    h += '<h1 style="flex:1;text-align:center;margin:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(a.name) + '</h1>';
+    h += '<div class="menu-wrap"><button type="button" class="icon-btn" onclick="MW.toggleMenu(event)">⋮</button>';
+    h += '<div id="acct-menu" class="menu"><button type="button" onclick="MW.openRename(\'' + id + '\')">' + escapeHtml(t("renameAccountMenu")) + '</button><hr/><button type="button" class="danger" onclick="MW.openDeleteAcc(\'' + id + '\')">' + escapeHtml(t("deleteAccountMenu")) + '</button></div></div></div>';
+
+    h += '<div class="detail-bar" style="padding:8px 16px;gap:8px;border-bottom:1px solid var(--border)">';
+    h += '<button type="button" class="icon-btn" title="' + escapeHtml(t("resetBalanceTooltip")) + '" onclick="MW.openReset(\'' + id + '\')">↻</button>';
+    h += '<button type="button" class="icon-btn" title="' + escapeHtml(t("newTransactionTooltip")) + '" onclick="MW.openTxn(\'' + id + '\')">⇄</button>';
+    if (a.type === "others") h += '<button type="button" class="icon-btn" onclick="MW.openDebt(\'' + id + '\')">' + escapeHtml(t("debtButton")) + '</button>';
+    h += "</div>";
+
+    h += '<div style="padding:16px"><div class="card">';
+    if (a.type === "others") {
+      h += '<div style="font-size:0.75rem;color:var(--muted)">' + escapeHtml(t("accountTypeOthersMoney")) + '</div>';
+      h += '<div class="line" style="margin-top:8px"><span>' + escapeHtml(t("othersHolding")) + '</span><strong style="color:var(--primary)">' + fmtNum(a.holdingForThem || 0) + '</strong></div>';
+      h += '<div class="line"><span>' + escapeHtml(t("othersIOwe")) + '</span><strong style="color:var(--red)">' + fmtNum(a.iOweThem || 0) + '</strong></div>';
+      h += '<div class="line"><span>' + escapeHtml(t("othersTheyOwe")) + '</span><strong style="color:var(--green)">' + fmtNum(a.theyOweMe || 0) + '</strong></div>';
+    } else {
+      h += '<div style="font-size:0.75rem;color:var(--muted)">' + escapeHtml(a.type === "wallet" ? t("accountTypeWallet") : t("accountTypeMyExpenses")) + '</div>';
+      h += '<div class="acc-bal" style="color:' + (a.balance < 0 ? "var(--red)" : "var(--primary)") + '">' + fmtNum(a.balance) + '</div>';
+    }
+    h += '<div style="text-align:end;margin-top:8px;font-size:0.75rem;color:var(--muted)">' + txnsForAcc(id).length + " " + escapeHtml(t("txnCountShort")) + '</div></div>';
+
+    h += '<div class="tabs" style="margin-top:12px">';
+    h += '<button type="button" class="' + (state.dtRec === 0 ? "on" : "") + '" onclick="MW.setDtRec(0)">' + escapeHtml(t("debtRecordsTab")) + '</button>';
+    h += '<button type="button" class="' + (state.dtRec === 1 ? "on" : "") + '" onclick="MW.setDtRec(1)">' + escapeHtml(t("transactionRecordsTab")) + '</button></div><div class="list">';
+
+    if (state.dtRec === 0) {
+      var dr = debtForAcc(id);
+      if (!dr.length) h += '<div class="empty">' + escapeHtml(t("noDebtRecordsYet")) + '</div>';
+      else dr.forEach(function (d) {
+        h += '<div class="tile"><div onclick="MW.openDebtDetail(\'' + d.id + '\')" style="flex:1;cursor:pointer"><div class="title">' + escapeHtml(d.note.trim() ? displayNote(d.note) : t("debtRecordUntitled")) + '</div>';
+        h += '<small>' + fmtDate(d.date) + '</small></div><span class="amt" style="color:var(--primary);font-size:0.75rem">' + escapeHtml(d.mode === "add" ? t("debtRecordModeAdd") : d.mode === "subtract" ? t("debtRecordModeSubtract") : t("debtRecordModeSet")) + '</span>';
+        h += '<button type="button" class="icon-btn" style="padding:4px" onclick="event.stopPropagation();MW.confirmDelDebt(\'' + d.id + '\')">🗑</button></div>';
+      });
+    } else {
+      var tr = txnsForAcc(id);
+      if (!tr.length) h += '<div class="empty">' + escapeHtml(t("noTransactionsYet")) + '</div>';
+      else tr.forEach(function (x) {
+        var col = x.type === "in" ? "var(--green)" : x.type === "transfer" ? "var(--blue)" : "var(--red)";
+        var sg = x.type === "in" ? "+" : x.type === "transfer" ? "⇄ " : "-";
+        h += '<div class="tile"><div onclick="MW.openTxnDetail(\'' + x.id + '\')" style="flex:1;cursor:pointer"><div class="title">' + escapeHtml(displayNote(x.note)) + '</div><small>' + fmtDate(x.date) + '</small></div>';
+        h += '<span class="amt" style="color:' + col + '">' + sg + fmtNum(x.amount) + '</span>';
+        h += '<button type="button" class="icon-btn" style="padding:4px" onclick="event.stopPropagation();MW.confirmDelTxn(\'' + x.id + '\')">🗑</button></div>';
+      });
+    }
+    h += "</div></div>";
+    return h;
+  }
+
+  function renderModal() {
+    if (!modal) return '<div id="mb" class="modal-back"></div>';
+    var h = '<div id="mb" class="modal-back show" onclick="if(event.target.id===\'mb\')MW.closeModal()"><div class="modal" onclick="event.stopPropagation()">';
+    if (modal.type === "newAccount") {
+      h += "<h2>" + escapeHtml(t("newAccountTitle")) + "</h2>";
+      h += '<label>' + escapeHtml(t("accountNameHint")) + '</label><input id="f-aname" />';
+      if (modal.errName) h += '<div class="err">' + escapeHtml(modal.errName) + "</div>";
+      h += '<div class="type-row"><button type="button" id="f-t-w" class="on-wallet">' + escapeHtml(t("typeWallet")) + '</button><button type="button" id="f-t-e">' + escapeHtml(t("typeMyExpenses")) + '</button><button type="button" id="f-t-o">' + escapeHtml(t("typeOthersMoney")) + '</button></div>';
+      h += '<label>' + escapeHtml(t("openingBalanceHint")) + '</label><input id="f-abal" type="text" inputmode="decimal" />';
+      if (modal.errBal) h += '<div class="err">' + escapeHtml(modal.errBal) + "</div>";
+      h += '<div class="row-btns"><button type="button" class="btn-outline" onclick="MW.closeModal()">' + escapeHtml(t("cancel")) + '</button>';
+      h += '<button type="button" class="btn-primary" style="flex:1" onclick="MW.submitNewAccount()">' + escapeHtml(t("create")) + '</button></div>';
+    } else if (modal.type === "txn") {
+      var acc = accById(modal.aid);
+      var others = state.accounts.filter(function (x) { return x.id !== modal.aid; });
+      h += "<h2>" + escapeHtml(t("newTransactionTitle").replace("{name}", acc.name)) + "</h2>";
+      h += '<div class="type-row"><button type="button" id="tx-in" class="on-in">' + escapeHtml(t("txnIn")) + '</button><button type="button" id="tx-out">' + escapeHtml(t("txnOut")) + '</button><button type="button" id="tx-tr">' + escapeHtml(t("txnTransfer")) + '</button></div>';
+      if (modal.errTransfer) h += '<div class="err">' + escapeHtml(modal.errTransfer) + "</div>";
+      h += '<label>' + escapeHtml(t("amountHint")) + '</label><input id="f-amt" type="text" inputmode="decimal" />';
+      if (modal.errAmt) h += '<div class="err">' + escapeHtml(modal.errAmt) + "</div>";
+      h += '<label>' + escapeHtml(t("noteOptionalHint")) + '</label><input id="f-note" />';
+      if ((modal.txType || "in") === "transfer" && others.length) {
+        h += '<label>' + escapeHtml(t("transferToHint")) + '</label><select id="f-to">';
+        others.forEach(function (o) { h += "<option value=\"" + o.id + "\">" + escapeHtml(o.name) + "</option>"; });
+        h += "</select>";
+      }
+      h += '<div class="row-btns"><button type="button" class="btn-outline" onclick="MW.closeModal()">' + escapeHtml(t("cancel")) + '</button>';
+      h += '<button type="button" class="btn-primary" style="flex:1" onclick="MW.submitTxn()">' + escapeHtml(t("add")) + '</button></div>';
+    } else if (modal.type === "reset") {
+      var a = accById(modal.aid);
+      h += "<h2>" + escapeHtml(t("resetBalanceTitle")) + "</h2>";
+      h += '<label>' + escapeHtml(t("resetBalanceHint")) + '</label><input id="f-nbal" type="text" value="' + fmtNum(a.balance) + '" />';
+      if (modal.err) h += '<div class="err">' + escapeHtml(modal.err) + "</div>";
+      h += '<div class="row-btns"><button type="button" class="btn-outline" onclick="MW.closeModal()">' + escapeHtml(t("cancel")) + '</button>';
+      h += '<button type="button" class="btn-primary" style="flex:1" onclick="MW.submitReset()">' + escapeHtml(t("resetBalanceApply")) + '</button></div>';
+    } else if (modal.type === "rename") {
+      h += "<h2>" + escapeHtml(t("renameAccountTitle")) + "</h2>";
+      h += '<label>' + escapeHtml(t("accountNameHint")) + '</label><input id="f-rname" value="' + escapeHtml(accById(modal.aid).name) + '" />';
+      if (modal.err) h += '<div class="err">' + escapeHtml(modal.err) + "</div>";
+      h += '<div class="row-btns"><button type="button" class="btn-outline" onclick="MW.closeModal()">' + escapeHtml(t("cancel")) + '</button>';
+      h += '<button type="button" class="btn-primary" style="flex:1" onclick="MW.submitRename()">' + escapeHtml(t("save")) + '</button></div>';
+    } else if (modal.type === "deleteAcc") {
+      h += "<h2>" + escapeHtml(t("deleteAccountTitle")) + "</h2><p style=\"color:var(--muted);font-size:0.9rem\">" + escapeHtml(t("deleteAccountBody")) + "</p>";
+      h += '<div class="row-btns"><button type="button" class="btn-outline" onclick="MW.closeModal()">' + escapeHtml(t("cancel")) + '</button>';
+      h += '<button type="button" class="btn-primary" style="background:var(--red);flex:1" onclick="MW.doDeleteAcc()">' + escapeHtml(t("delete")) + '</button></div>';
+    } else if (modal.type === "debt") {
+      var oa = accById(modal.aid);
+      h += "<h2>" + escapeHtml(t("debtSheetTitle")) + "</h2>";
+      h += '<div style="font-size:0.75rem;color:var(--muted)">' + escapeHtml(t("othersIOwe")) + ": " + fmtNum(oa.iOweThem || 0) + " · " + escapeHtml(t("othersTheyOwe")) + ": " + fmtNum(oa.theyOweMe || 0) + "</div>";
+      h += '<div class="debt-modes"><button type="button" id="dm-a" class="' + ((modal.dmode || "add") === "add" ? "on" : "") + '">+</button>';
+      h += '<button type="button" id="dm-s" class="' + (modal.dmode === "subtract" ? "on" : "") + '">−</button>';
+      h += '<button type="button" id="dm-t" class="' + (modal.dmode === "set" ? "on" : "") + '">↻</button></div>';
+      if (modal.dmode !== "set") h += '<p class="hint">' + escapeHtml(modal.dmode === "subtract" ? t("debtModeSubtract") : t("debtModeAdd")) + "</p>";
+      h += '<label>' + escapeHtml(t("othersIOwe")) + '</label><input id="f-io" type="text" inputmode="decimal" />';
+      h += '<label>' + escapeHtml(t("othersTheyOwe")) + '</label><input id="f-to" type="text" inputmode="decimal" />';
+      h += '<label>' + escapeHtml(t("noteOptionalHint")) + '</label><input id="f-dnote" />';
+      h += '<div class="row-btns"><button type="button" class="btn-outline" onclick="MW.closeModal()">' + escapeHtml(t("cancel")) + '</button>';
+      h += '<button type="button" class="btn-primary" style="flex:1" onclick="MW.submitDebt()">' + escapeHtml(t("save")) + '</button></div>';
+    } else if (modal.type === "txnDetail") {
+      var tx = txnById(modal.tid);
+      var ac = accById(tx.accountId);
+      var lab = tx.type === "transfer" ? t("detailTransfer") : tx.type === "in" ? t("detailMoneyIn") : t("detailMoneyOut");
+      var col = tx.type === "in" ? "var(--green)" : tx.type === "transfer" ? "var(--blue)" : "var(--red)";
+      h += "<h2>" + escapeHtml(lab) + "</h2><div style=\"font-size:1.6rem;font-weight:800;color:" + col + "\">" + (tx.type === "in" ? "+" : tx.type === "transfer" ? "" : "-") + fmtNum(tx.amount) + "</div>";
+      h += '<p style="color:var(--muted);font-size:0.85rem">' + escapeHtml(t("fieldAccount")) + ": " + escapeHtml(ac.name) + "<br/>" + escapeHtml(t("fieldDate")) + ": " + fmtDate(tx.date) + "</p>";
+      h += '<p><strong style="font-size:0.75rem;color:var(--muted)">' + escapeHtml(t("noteLabel")) + '</strong><br/>' + escapeHtml(tx.note ? displayNote(tx.note) : t("noNoteAdded")) + "</p>";
+      h += '<button type="button" class="btn-primary" style="width:100%" onclick="MW.closeModal()">OK</button>';
+    } else if (modal.type === "debtDetail") {
+      var dr = state.debtRecords.find(function (d) { return d.id === modal.did; });
+      var acn = (accById(dr.accountId) || {}).name;
+      h += "<h2>" + escapeHtml(t("debtRecordDetailTitle")) + "</h2>";
+      h += '<p style="font-size:0.85rem;color:var(--muted)">' + escapeHtml(acn) + "<br/>" + fmtDate(dr.date) + "</p>";
+      h += "<p>" + escapeHtml(t("othersIOwe")) + ": " + fmtNum(dr.prevIOwe) + " → " + fmtNum(dr.newIOwe) + "</p>";
+      h += "<p>" + escapeHtml(t("othersTheyOwe")) + ": " + fmtNum(dr.prevTheyOwe) + " → " + fmtNum(dr.newTheyOwe) + "</p>";
+      h += "<p><strong>" + escapeHtml(t("noteLabel")) + "</strong><br/>" + escapeHtml(dr.note || t("noNoteAdded")) + "</p>";
+      h += '<button type="button" class="btn-primary" style="width:100%" onclick="MW.closeModal()">OK</button>';
+    }
+    h += "</div></div>";
+    return h;
+  }
+
+  function afterRender() {
+    if (!modal) return;
+    if (modal.type === "newAccount") {
+      var nt = modal.ntype || "wallet";
+      document.getElementById("f-t-w").className = nt === "wallet" ? "on-wallet" : "";
+      document.getElementById("f-t-e").className = nt === "expenses" ? "on-exp" : "";
+      document.getElementById("f-t-o").className = nt === "others" ? "on-oth" : "";
+      document.getElementById("f-t-w").onclick = function () { modal.ntype = "wallet"; afterRender(); };
+      document.getElementById("f-t-e").onclick = function () { modal.ntype = "expenses"; afterRender(); };
+      document.getElementById("f-t-o").onclick = function () { modal.ntype = "others"; afterRender(); };
+    }
+    if (modal.type === "txn") {
+      var tt = modal.txType || "in";
+      document.getElementById("tx-in").className = tt === "in" ? "on-in" : "";
+      document.getElementById("tx-out").className = tt === "out" ? "on-out" : "";
+      document.getElementById("tx-tr").className = tt === "transfer" ? "on-tr" : "";
+      document.getElementById("tx-in").onclick = function () { modal.txType = "in"; modal.errAmt = modal.errTransfer = null; render(); };
+      document.getElementById("tx-out").onclick = function () { modal.txType = "out"; modal.errAmt = modal.errTransfer = null; render(); };
+      document.getElementById("tx-tr").onclick = function () { modal.txType = "transfer"; modal.errAmt = modal.errTransfer = null; render(); };
+    }
+    if (modal.type === "debt") {
+      var dm = modal.dmode || "add";
+      document.getElementById("dm-a").onclick = function () { modal.dmode = "add"; modal.io = modal.to = "0"; render(); };
+      document.getElementById("dm-s").onclick = function () { modal.dmode = "subtract"; modal.io = modal.to = "0"; render(); };
+      document.getElementById("dm-t").onclick = function () {
+        modal.dmode = "set";
+        var o = accById(modal.aid);
+        modal.io = String(o.iOweThem || 0);
+        modal.to = String(o.theyOweMe || 0);
+        render();
+      };
+      var io = document.getElementById("f-io");
+      var to = document.getElementById("f-to");
+      if (io) { io.value = modal.io != null ? modal.io : (dm === "set" ? String(accById(modal.aid).iOweThem || 0) : "0"); io.oninput = function () { modal.io = io.value; }; }
+      if (to) { to.value = modal.to != null ? modal.to : (dm === "set" ? String(accById(modal.aid).theyOweMe || 0) : "0"); to.oninput = function () { modal.to = to.value; }; }
+    }
+  }
+
+  var MW = {
+    openDetail: function (id) { state.detailId = id; save(); render(); },
+    setTab: function (x) { state.tab = x; save(); render(); },
+    setOvRec: function (x) { state.ovRec = x; save(); render(); },
+    setDtRec: function (x) { state.dtRec = x; save(); render(); },
+    setSearch: function (v) { state.search = v; save(); render(); },
+    toggleTheme: function () { state.theme = state.theme === "dark" ? "light" : "dark"; save(); render(); },
+    toggleLocale: function () { state.locale = state.locale === "ar" ? "en" : "ar"; save(); render(); },
+    closeDetail: function () { state.detailId = null; save(); render(); },
+    openNewAccount: function () { modal = { type: "newAccount", ntype: "wallet" }; render(); },
+    openTxn: function (aid) { modal = { type: "txn", aid: aid, txType: "in" }; render(); },
+    openReset: function (aid) { modal = { type: "reset", aid: aid }; render(); },
+    openRename: function (aid) { document.getElementById("acct-menu").classList.remove("show"); modal = { type: "rename", aid: aid }; render(); },
+    openDeleteAcc: function (aid) { document.getElementById("acct-menu").classList.remove("show"); modal = { type: "deleteAcc", aid: aid }; render(); },
+    openDebt: function (aid) { modal = { type: "debt", aid: aid, dmode: "add", io: "0", to: "0" }; render(); },
+    openTxnDetail: function (tid) { modal = { type: "txnDetail", tid: tid }; render(); },
+    openDebtDetail: function (did) { modal = { type: "debtDetail", did: did }; render(); },
+    toggleMenu: function (ev) {
+      ev.stopPropagation();
+      var m = document.getElementById("acct-menu");
+      if (m) m.classList.toggle("show");
+    },
+    closeModal: function () { modal = null; render(); },
+    confirmDelTxn: function (tid) {
+      if (!confirm(t("deleteTransactionTitle") + "\n" + t("deleteTransactionBody"))) return;
+      deleteTransaction(tid); render();
+    },
+    confirmDelDebt: function (did) {
+      if (!confirm(t("deleteDebtRecordTitle") + "\n" + t("deleteDebtRecordBody"))) return;
+      deleteDebtRecord(did); render();
+    },
+    doDeleteAcc: function () {
+      deleteAccount(modal.aid);
+      modal = null;
+      state.detailId = null;
+      save(); render();
+    },
+    submitNewAccount: function () {
+      var name = document.getElementById("f-aname").value.trim();
+      var balS = document.getElementById("f-abal").value.trim();
+      var ntype = modal.ntype || "wallet";
+      modal.errName = modal.errBal = null;
+      if (!name) modal.errName = t("validationAccountNameRequired");
+      if (balS && isNaN(parseFloat(balS.replace(/,/g, "")))) modal.errBal = t("validationOpeningBalanceInvalid");
+      if (modal.errName || modal.errBal) { render(); return; }
+      var bal = balS ? parseFloat(balS.replace(/,/g, "")) : 0;
+      addAccount(name, ntype, bal);
+      modal = null; render();
+    },
+    submitTxn: function () {
+      var raw = document.getElementById("f-amt").value.trim();
+      var note = document.getElementById("f-note").value;
+      var tt = modal.txType || "in";
+      var others = state.accounts.filter(function (x) { return x.id !== modal.aid; });
+      modal.errAmt = modal.errTransfer = null;
+      if (tt === "transfer" && !others.length) { modal.errTransfer = t("validationTransferNeedsAccount"); render(); return; }
+      if (!raw) { modal.errAmt = t("validationAmountRequired"); render(); return; }
+      var amt = parseFloat(raw.replace(/,/g, ""));
+      if (isNaN(amt)) { modal.errAmt = t("validationNumberInvalid"); render(); return; }
+      if (amt <= 0) { modal.errAmt = t("validationAmountPositive"); render(); return; }
+      var toId = tt === "transfer" ? document.getElementById("f-to").value : null;
+      if (tt === "transfer" && !toId) { modal.errTransfer = t("validationTransferNeedsAccount"); render(); return; }
+      addTransaction(modal.aid, tt, amt, note, toId);
+      modal = null; render();
+    },
+    submitReset: function () {
+      var raw = document.getElementById("f-nbal").value.trim().replace(/,/g, "");
+      modal.err = null;
+      var v = parseFloat(raw);
+      if (isNaN(v)) { modal.err = t("validationNumberInvalid"); render(); return; }
+      resetBalance(modal.aid, v);
+      modal = null; render();
+    },
+    submitRename: function () {
+      var n = document.getElementById("f-rname").value.trim();
+      modal.err = null;
+      if (!n) { modal.err = t("validationAccountNameRequired"); render(); return; }
+      renameAccount(modal.aid, n);
+      modal = null; render();
+    },
+    submitDebt: function () {
+      var oa = accById(modal.aid);
+      var di = parseFloat(String(document.getElementById("f-io").value).replace(/,/g, "")) || 0;
+      var dto = parseFloat(String(document.getElementById("f-to").value).replace(/,/g, "")) || 0;
+      var note = document.getElementById("f-dnote").value.trim();
+      var dm = modal.dmode || "add";
+      var prevI = oa.iOweThem || 0, prevT = oa.theyOweMe || 0;
+      var modeStr = dm === "add" ? "add" : dm === "subtract" ? "subtract" : "set";
+      var ni, nt;
+      if (dm === "add") {
+        ni = prevI + di; nt = prevT + dto;
+      } else if (dm === "subtract") {
+        ni = Math.max(0, prevI - di); nt = Math.max(0, prevT - dto);
+      } else {
+        ni = di; nt = dto;
+      }
+      updateOthersBreakdown(modal.aid, ni, nt, oa.holdingForThem || 0);
+      addDebtRecord({
+        id: String(Date.now()) + "-dr", accountId: modal.aid, date: nowIso(), note: note, mode: modeStr,
+        prevIOwe: prevI, prevTheyOwe: prevT, newIOwe: ni, newTheyOwe: nt
+      });
+      modal = null; render();
+    }
+  };
+
+  window.MW = MW;
+
+  document.addEventListener("click", function () {
+    var m = document.getElementById("acct-menu");
+    if (m) m.classList.remove("show");
+  });
+
+  var _origRender = render;
+  render = function () {
+    _origRender();
+    afterRender();
+  };
+
+  render();
+})();
+  </script>
+</body>
+</html>
