@@ -407,6 +407,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backupImportError => 'فشل استيراد النسخة الاحتياطية: ملف غير صالح';
 
   @override
+  String get backupImportErrorEmpty => 'الملف فارغ.';
+
+  @override
+  String get backupImportErrorInvalidJson => 'الملف ليس بصيغة JSON صالحة.';
+
+  @override
+  String get backupImportErrorNotOurFile =>
+      'هذا الملف ليس نسخة احتياطية من مراقب المال.';
+
+  @override
+  String get backupImportErrorCorrupt =>
+      'النسخة الاحتياطية تبدو تالفة أو غير مكتملة.';
+
+  @override
   String get backupImportWarningTitle => 'استيراد نسخة احتياطية';
 
   @override

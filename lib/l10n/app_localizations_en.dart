@@ -409,6 +409,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupImportError => 'Failed to import backup: invalid file';
 
   @override
+  String get backupImportErrorEmpty => 'This file is empty.';
+
+  @override
+  String get backupImportErrorInvalidJson => 'This file is not valid JSON.';
+
+  @override
+  String get backupImportErrorNotOurFile =>
+      'This file is not a Money Watcher backup.';
+
+  @override
+  String get backupImportErrorCorrupt =>
+      'This backup looks damaged or incomplete.';
+
+  @override
   String get backupImportWarningTitle => 'Import Backup';
 
   @override

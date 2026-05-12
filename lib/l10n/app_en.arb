@@ -205,6 +205,10 @@
     }
   },
   "backupImportError": "Failed to import backup: invalid file",
+  "backupImportErrorEmpty": "This file is empty.",
+  "backupImportErrorInvalidJson": "This file is not valid JSON.",
+  "backupImportErrorNotOurFile": "This file is not a Money Watcher backup.",
+  "backupImportErrorCorrupt": "This backup looks damaged or incomplete.",
   "backupImportWarningTitle": "Import Backup",
   "backupImportWarningBody": "This will replace ALL current data. Are you sure?",
   "backupImportConfirm": "Import",

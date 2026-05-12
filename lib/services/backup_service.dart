@@ -76,6 +76,66 @@ class BackupData {
       BackupData.fromJson(jsonDecode(jsonStr) as Map<String, dynamic>);
 }
 
+/// Why a user-selected backup file could not be imported.
+enum BackupImportFailure {
+  emptyFile,
+  invalidJson,
+  notOurBackup,
+  corruptData,
+}
+
+/// Validates and parses backup JSON before touching local data.
+class BackupParseResult {
+  const BackupParseResult._({this.data, this.failure});
+
+  final BackupData? data;
+  final BackupImportFailure? failure;
+
+  bool get isSuccess => data != null && failure == null;
+
+  /// Run all checks: non-empty, JSON object, Money Watcher shape, then [BackupData.fromJson].
+  static BackupParseResult parse(String jsonStr) {
+    final trimmed = jsonStr.trim();
+    if (trimmed.isEmpty) {
+      return const BackupParseResult._(failure: BackupImportFailure.emptyFile);
+    }
+    final Map<String, dynamic> map;
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is! Map<String, dynamic>) {
+        return const BackupParseResult._(failure: BackupImportFailure.invalidJson);
+      }
+      map = decoded;
+    } catch (_) {
+      return const BackupParseResult._(failure: BackupImportFailure.invalidJson);
+    }
+    if (!_looksLikeMoneyWatcherBackup(map)) {
+      return const BackupParseResult._(failure: BackupImportFailure.notOurBackup);
+    }
+    try {
+      return BackupParseResult._(data: BackupData.fromJson(map));
+    } catch (_) {
+      return const BackupParseResult._(failure: BackupImportFailure.corruptData);
+    }
+  }
+}
+
+bool _looksLikeMoneyWatcherBackup(Map<String, dynamic> j) {
+  final app = j['app'];
+  if (app is String) {
+    if (app == 'money_watcher') return true;
+    return false;
+  }
+  final data = j['data'];
+  if (data is Map<String, dynamic>) {
+    if (data['accounts'] is List || data['transactions'] is List || data['debtRecords'] is List) {
+      return true;
+    }
+  }
+  if (j['accounts'] is List || j['transactions'] is List) return true;
+  return false;
+}
+
 /// Wraps backup JSON with an integrity checksum so corruption is detectable.
 /// Format: `{"integrity":<payload_length>,"payload":"<backup_json>"}`
 class BackupSlot {

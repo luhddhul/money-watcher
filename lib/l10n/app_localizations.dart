@@ -830,6 +830,30 @@ abstract class AppLocalizations {
   /// **'Failed to import backup: invalid file'**
   String get backupImportError;
 
+  /// No description provided for @backupImportErrorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty.'**
+  String get backupImportErrorEmpty;
+
+  /// No description provided for @backupImportErrorInvalidJson.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not valid JSON.'**
+  String get backupImportErrorInvalidJson;
+
+  /// No description provided for @backupImportErrorNotOurFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Money Watcher backup.'**
+  String get backupImportErrorNotOurFile;
+
+  /// No description provided for @backupImportErrorCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup looks damaged or incomplete.'**
+  String get backupImportErrorCorrupt;
+
   /// No description provided for @backupImportWarningTitle.
   ///
   /// In en, this message translates to:

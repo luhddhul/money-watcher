@@ -201,8 +201,11 @@ class AppProvider extends ChangeNotifier {
     ).encode();
   }
 
-  Future<void> importBackup(String jsonStr) async {
-    final data = BackupData.decode(jsonStr);
+  /// Returns `null` on success, or a [BackupImportFailure] if the file was not applied.
+  Future<BackupImportFailure?> importBackup(String jsonStr) async {
+    final parsed = BackupParseResult.parse(jsonStr);
+    if (!parsed.isSuccess) return parsed.failure;
+    final data = parsed.data!;
     accounts = data.accounts;
     transactions = data.transactions;
     debtRecords = data.debtRecords;
@@ -213,6 +216,7 @@ class AppProvider extends ChangeNotifier {
     await prefs.setString(_prefLocale, data.localeCode);
     await _save();
     notifyListeners();
+    return null;
   }
 
   Future<void> markBackupExported() async {

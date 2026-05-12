@@ -8,9 +8,19 @@ import 'package:intl/intl.dart';
 import 'package:money_watcher/l10n/app_localizations.dart';
 import '../providers/app_provider.dart';
 import '../models/models.dart';
+import '../services/backup_service.dart';
 import '../services/file_helper.dart' as file_helper;
 import '../services/share_helper.dart' as share_helper;
 import '../theme/app_theme.dart';
+
+String _backupImportFailureMessage(AppLocalizations l10n, BackupImportFailure f) {
+  return switch (f) {
+    BackupImportFailure.emptyFile => l10n.backupImportErrorEmpty,
+    BackupImportFailure.invalidJson => l10n.backupImportErrorInvalidJson,
+    BackupImportFailure.notOurBackup => l10n.backupImportErrorNotOurFile,
+    BackupImportFailure.corruptData => l10n.backupImportErrorCorrupt,
+  };
+}
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 
@@ -245,18 +255,27 @@ class BackupSheet extends StatelessWidget {
       );
       if (result == null || result.files.single.bytes == null) return;
       final json = utf8.decode(result.files.single.bytes!);
-      await p.importBackup(json);
-      if (context.mounted) {
-        Navigator.pop(context);
+      final importError = await p.importBackup(json);
+      if (!context.mounted) return;
+      if (importError != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(l10n.backupImportSuccess(
-                p.accounts.length, p.transactions.length)),
-            backgroundColor: const Color(0xFF4ADE80),
+            content: Text(_backupImportFailureMessage(l10n, importError)),
+            backgroundColor: const Color(0xFFF87171),
             behavior: SnackBarBehavior.floating,
           ),
         );
+        return;
       }
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.backupImportSuccess(
+              p.accounts.length, p.transactions.length)),
+          backgroundColor: const Color(0xFF4ADE80),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
