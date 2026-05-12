@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:money_watcher/l10n/app_localizations.dart';
 import '../providers/app_provider.dart';
 import '../models/models.dart';
+import '../services/file_helper.dart' as file_helper;
 import '../theme/app_theme.dart';
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
@@ -160,15 +160,11 @@ class BackupSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     try {
       final json = p.generateBackupJson();
-      final bytes = Uint8List.fromList(utf8.encode(json));
+      final bytes = utf8.encode(json);
       final now = DateTime.now();
       final fileName =
           'money_watcher_backup_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}.json';
-      await FilePicker.platform.saveFile(
-        dialogTitle: l10n.backupExport,
-        fileName: fileName,
-        bytes: bytes,
-      );
+      await file_helper.downloadBackupFile(fileName, bytes);
       await p.markBackupExported();
       if (context.mounted) {
         Navigator.pop(context);
