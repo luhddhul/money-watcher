@@ -11,9 +11,13 @@ import '../services/backup_service.dart';
 class AppProvider extends ChangeNotifier {
   static const _prefTheme = 'theme_mode';
   static const _prefLocale = 'locale_code';
-  static const _prefAutoBackup = 'auto_backup';
-  static const _prefAutoBackupTime = 'auto_backup_time';
   static const _prefLastExportTime = 'last_export_time';
+  static const _prefNextSlot = 'backup_next_slot';
+
+  static List<String> get _slotKeys =>
+      List.generate(BackupSlot.slotCount, (i) => 'auto_backup_slot_$i');
+  static List<String> get _slotTimeKeys =>
+      List.generate(BackupSlot.slotCount, (i) => 'auto_backup_slot_${i}_time');
 
   List<Account> accounts = [];
   List<Transaction> transactions = [];
@@ -40,6 +44,8 @@ class AppProvider extends ChangeNotifier {
       (_lastExportTime == null || _lastAutoBackupTime!.isAfter(_lastExportTime!));
 
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+
+  int _nextSlot = 0;
 
   void clearOnlineNotification() {
     _pendingOnlineNotification = false;
@@ -90,10 +96,18 @@ class AppProvider extends ChangeNotifier {
       }
     }
 
-    final autoBackupTimeStr = prefs.getString(_prefAutoBackupTime);
-    if (autoBackupTimeStr != null) {
-      _lastAutoBackupTime = DateTime.tryParse(autoBackupTimeStr);
+    final bestSlot = BackupSlot.loadBest(
+      (key) => prefs.getString(key),
+      _slotKeys,
+      _slotTimeKeys,
+    );
+    if (bestSlot != null) {
+      final timeStr = prefs.getString(_slotTimeKeys[bestSlot.slot]);
+      _lastAutoBackupTime = timeStr != null ? DateTime.tryParse(timeStr) : null;
     }
+
+    _nextSlot = prefs.getInt(_prefNextSlot) ?? 0;
+
     final lastExportTimeStr = prefs.getString(_prefLastExportTime);
     if (lastExportTimeStr != null) {
       _lastExportTime = DateTime.tryParse(lastExportTimeStr);
@@ -162,9 +176,18 @@ class AppProvider extends ChangeNotifier {
       transactions: transactions,
       debtRecords: debtRecords,
     );
-    await prefs.setString(_prefAutoBackup, backup.encode());
+    final payloadJson = backup.encode();
+    final wrapped = BackupSlot.wrap(payloadJson);
+    final slot = _nextSlot % BackupSlot.slotCount;
+
     _lastAutoBackupTime = DateTime.now();
-    await prefs.setString(_prefAutoBackupTime, _lastAutoBackupTime!.toIso8601String());
+    final timeStr = _lastAutoBackupTime!.toIso8601String();
+
+    await prefs.setString(_slotKeys[slot], wrapped);
+    await prefs.setString(_slotTimeKeys[slot], timeStr);
+
+    _nextSlot = (slot + 1) % BackupSlot.slotCount;
+    await prefs.setInt(_prefNextSlot, _nextSlot);
   }
 
   String generateBackupJson() {

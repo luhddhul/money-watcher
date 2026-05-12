@@ -208,5 +208,14 @@
   "backupImportWarningTitle": "Import Backup",
   "backupImportWarningBody": "This will replace ALL current data. Are you sure?",
   "backupImportConfirm": "Import",
-  "backupTooltip": "Backup & Sync"
+  "backupTooltip": "Backup & Sync",
+  "backupSlotInfo": "3 rotating backup slots with integrity checks",
+  "backupRestoredFromSlot": "Restored from backup slot {slot}",
+  "@backupRestoredFromSlot": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      }
+    }
+  }
 }

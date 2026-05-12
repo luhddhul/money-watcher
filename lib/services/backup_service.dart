@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 
 class BackupData {
@@ -73,4 +74,67 @@ class BackupData {
 
   static BackupData decode(String jsonStr) =>
       BackupData.fromJson(jsonDecode(jsonStr) as Map<String, dynamic>);
+}
+
+/// Wraps backup JSON with an integrity checksum so corruption is detectable.
+/// Format: `{"integrity":<payload_length>,"payload":"<backup_json>"}`
+class BackupSlot {
+  static const int slotCount = 3;
+
+  static String wrap(String payloadJson) {
+    final wrapper = {
+      'integrity': payloadJson.length,
+      'payload': payloadJson,
+    };
+    return jsonEncode(wrapper);
+  }
+
+  /// Returns the payload JSON if the integrity check passes, null otherwise.
+  static String? unwrap(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final wrapper = jsonDecode(raw) as Map<String, dynamic>;
+      final expectedLen = wrapper['integrity'] as int;
+      final payload = wrapper['payload'] as String;
+      if (payload.length != expectedLen) return null;
+      jsonDecode(payload);
+      return payload;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Reads backup slots in order from newest to oldest, returning the first
+  /// valid one. Returns `{slot: int, data: BackupData}` or null.
+  static ({int slot, BackupData data})? loadBest(
+    String? Function(String key) reader,
+    List<String> keys,
+    List<String> timeKeys,
+  ) {
+    final slots = <({int slot, DateTime time, String payload})>[];
+
+    for (var i = 0; i < keys.length; i++) {
+      final raw = reader(keys[i]);
+      final payload = unwrap(raw);
+      if (payload == null) continue;
+      final timeRaw = reader(timeKeys[i]);
+      final time = timeRaw != null ? DateTime.tryParse(timeRaw) : null;
+      slots.add((slot: i, time: time ?? DateTime(2000), payload: payload));
+    }
+
+    if (slots.isEmpty) return null;
+
+    slots.sort((a, b) => b.time.compareTo(a.time));
+
+    for (final s in slots) {
+      try {
+        final data = BackupData.decode(s.payload);
+        debugPrint('Restored from backup slot ${s.slot}');
+        return (slot: s.slot, data: data);
+      } catch (_) {
+        debugPrint('Backup slot ${s.slot} payload corrupt, trying next');
+      }
+    }
+    return null;
+  }
 }

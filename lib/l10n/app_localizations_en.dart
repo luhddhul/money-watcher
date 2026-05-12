@@ -420,4 +420,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupTooltip => 'Backup & Sync';
+
+  @override
+  String get backupSlotInfo => '3 rotating backup slots with integrity checks';
+
+  @override
+  String backupRestoredFromSlot(int slot) {
+    return 'Restored from backup slot $slot';
+  }
 }

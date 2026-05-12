@@ -853,6 +853,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup & Sync'**
   String get backupTooltip;
+
+  /// No description provided for @backupSlotInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'3 rotating backup slots with integrity checks'**
+  String get backupSlotInfo;
+
+  /// No description provided for @backupRestoredFromSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored from backup slot {slot}'**
+  String backupRestoredFromSlot(int slot);
 }
 
 class _AppLocalizationsDelegate

@@ -324,42 +324,59 @@ class BackupSheet extends StatelessWidget {
                   _infoRow(ctx, l10n.backupLastExport,
                       _timeAgo(context, p.lastExportTime)),
                   const SizedBox(height: 10),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: p.hasPendingBackup
-                          ? const Color(0xFFFB923C).withValues(alpha: 0.12)
-                          : const Color(0xFF4ADE80).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          p.hasPendingBackup
-                              ? Icons.sync_rounded
-                              : Icons.check_circle_rounded,
-                          size: 14,
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
                           color: p.hasPendingBackup
-                              ? const Color(0xFFFB923C)
-                              : const Color(0xFF4ADE80),
+                              ? const Color(0xFFFB923C).withValues(alpha: 0.12)
+                              : const Color(0xFF4ADE80).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          p.hasPendingBackup
-                              ? l10n.backupPending
-                              : l10n.backupUpToDate,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: p.hasPendingBackup
-                                ? const Color(0xFFFB923C)
-                                : const Color(0xFF4ADE80),
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              p.hasPendingBackup
+                                  ? Icons.sync_rounded
+                                  : Icons.check_circle_rounded,
+                              size: 14,
+                              color: p.hasPendingBackup
+                                  ? const Color(0xFFFB923C)
+                                  : const Color(0xFF4ADE80),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              p.hasPendingBackup
+                                  ? l10n.backupPending
+                                  : l10n.backupUpToDate,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: p.hasPendingBackup
+                                    ? const Color(0xFFFB923C)
+                                    : const Color(0xFF4ADE80),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(Icons.shield_rounded,
+                          size: 13, color: ctx.appTextFaint),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.backupSlotInfo,
+                        style: TextStyle(
+                            fontSize: 11, color: ctx.appTextFaint),
+                      ),
+                    ],
                   ),
                 ],
               ),
