@@ -423,6 +423,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backupSlotInfo => '٣ نسخ احتياطية دوّارة مع فحص سلامة';
 
   @override
+  String get backupShare => 'مشاركة النسخة الاحتياطية';
+
+  @override
+  String get backupShareSuccess => 'تمت مشاركة النسخة الاحتياطية بنجاح';
+
+  @override
   String backupRestoredFromSlot(int slot) {
     return 'تمت الاستعادة من النسخة الاحتياطية $slot';
   }

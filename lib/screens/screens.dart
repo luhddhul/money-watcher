@@ -9,6 +9,7 @@ import 'package:money_watcher/l10n/app_localizations.dart';
 import '../providers/app_provider.dart';
 import '../models/models.dart';
 import '../services/file_helper.dart' as file_helper;
+import '../services/share_helper.dart' as share_helper;
 import '../theme/app_theme.dart';
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
@@ -179,6 +180,31 @@ class BackupSheet extends StatelessWidget {
     } catch (_) {
       // User cancelled the save dialog
     }
+  }
+
+  Future<void> _shareBackup(BuildContext context, AppProvider p) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final json = p.generateBackupJson();
+      final bytes = utf8.encode(json);
+      final now = DateTime.now();
+      final fileName =
+          'money_watcher_backup_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}.json';
+      final shared = await share_helper.shareBackupFile(fileName, bytes);
+      if (shared) {
+        await p.markBackupExported();
+        if (context.mounted) {
+          Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.backupShareSuccess),
+              backgroundColor: const Color(0xFF4ADE80),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _importBackup(BuildContext context, AppProvider p) async {
@@ -417,6 +443,25 @@ class BackupSheet extends StatelessWidget {
                 ),
               ],
             ),
+            if (share_helper.canShareFiles) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF4ADE80),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.share_rounded, size: 20),
+                  label: Text(l10n.backupShare,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  onPressed: () => _shareBackup(context, p),
+                ),
+              ),
+            ],
           ],
         ),
       );

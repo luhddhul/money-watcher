@@ -135,6 +135,8 @@
   "backupImportWarningTitle": "استيراد نسخة احتياطية",
   "backupImportWarningBody": "سيؤدي هذا إلى استبدال جميع البيانات الحالية. هل أنت متأكد؟",
   "backupImportConfirm": "استيراد",
+  "backupShare": "مشاركة النسخة الاحتياطية",
+  "backupShareSuccess": "تمت مشاركة النسخة الاحتياطية بنجاح",
   "backupTooltip": "النسخ الاحتياطي والمزامنة",
   "backupSlotInfo": "٣ نسخ احتياطية دوّارة مع فحص سلامة",
   "backupRestoredFromSlot": "تمت الاستعادة من النسخة الاحتياطية {slot}"

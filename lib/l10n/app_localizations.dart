@@ -860,6 +860,18 @@ abstract class AppLocalizations {
   /// **'3 rotating backup slots with integrity checks'**
   String get backupSlotInfo;
 
+  /// No description provided for @backupShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Backup'**
+  String get backupShare;
+
+  /// No description provided for @backupShareSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup shared successfully'**
+  String get backupShareSuccess;
+
   /// No description provided for @backupRestoredFromSlot.
   ///
   /// In en, this message translates to:

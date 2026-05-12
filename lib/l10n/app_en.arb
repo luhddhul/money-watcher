@@ -210,6 +210,8 @@
   "backupImportConfirm": "Import",
   "backupTooltip": "Backup & Sync",
   "backupSlotInfo": "3 rotating backup slots with integrity checks",
+  "backupShare": "Share Backup",
+  "backupShareSuccess": "Backup shared successfully",
   "backupRestoredFromSlot": "Restored from backup slot {slot}",
   "@backupRestoredFromSlot": {
     "placeholders": {

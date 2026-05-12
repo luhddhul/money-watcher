@@ -425,6 +425,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupSlotInfo => '3 rotating backup slots with integrity checks';
 
   @override
+  String get backupShare => 'Share Backup';
+
+  @override
+  String get backupShareSuccess => 'Backup shared successfully';
+
+  @override
   String backupRestoredFromSlot(int slot) {
     return 'Restored from backup slot $slot';
   }
