@@ -154,5 +154,59 @@
         "type": "String"
       }
     }
-  }
+  },
+  "backupTitle": "Backup & Sync",
+  "backupOnline": "Online",
+  "backupOffline": "Offline",
+  "backupOfflineBanner": "You're offline — changes are saved locally",
+  "backupOnlineBanner": "You're back online! Export your backup to keep it safe.",
+  "backupLastAutoBackup": "Last auto-save",
+  "backupLastExport": "Last export",
+  "backupNever": "Never",
+  "backupJustNow": "Just now",
+  "backupMinutesAgo": "{count} min ago",
+  "@backupMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupHoursAgo": "{count}h ago",
+  "@backupHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupDaysAgo": "{count}d ago",
+  "@backupDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupExport": "Export Backup",
+  "backupImport": "Import Backup",
+  "backupPending": "Changes pending export",
+  "backupUpToDate": "Backup up to date",
+  "backupExportSuccess": "Backup exported successfully",
+  "backupImportSuccess": "Backup imported successfully — {accounts} accounts, {transactions} transactions restored",
+  "@backupImportSuccess": {
+    "placeholders": {
+      "accounts": {
+        "type": "int"
+      },
+      "transactions": {
+        "type": "int"
+      }
+    }
+  },
+  "backupImportError": "Failed to import backup: invalid file",
+  "backupImportWarningTitle": "Import Backup",
+  "backupImportWarningBody": "This will replace ALL current data. Are you sure?",
+  "backupImportConfirm": "Import",
+  "backupTooltip": "Backup & Sync"
 }
