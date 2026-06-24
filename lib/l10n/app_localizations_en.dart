@@ -340,4 +340,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String transferFromName(String name) {
     return 'Transfer from $name';
   }
+
+  @override
+  String get backupTitle => 'Backup & Sync';
+
+  @override
+  String get backupOnline => 'Online';
+
+  @override
+  String get backupOffline => 'Offline';
+
+  @override
+  String get backupOfflineBanner =>
+      'You\'re offline — changes are saved locally';
+
+  @override
+  String get backupOnlineBanner =>
+      'You\'re back online! Export your backup to keep it safe.';
+
+  @override
+  String get backupLastAutoBackup => 'Last auto-save';
+
+  @override
+  String get backupLastExport => 'Last export';
+
+  @override
+  String get backupNever => 'Never';
+
+  @override
+  String get backupJustNow => 'Just now';
+
+  @override
+  String backupMinutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String backupHoursAgo(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String backupDaysAgo(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String get backupExport => 'Export Backup';
+
+  @override
+  String get backupImport => 'Import Backup';
+
+  @override
+  String get backupPending => 'Changes pending export';
+
+  @override
+  String get backupUpToDate => 'Backup up to date';
+
+  @override
+  String get backupExportSuccess => 'Backup exported successfully';
+
+  @override
+  String backupImportSuccess(int accounts, int transactions) {
+    return 'Backup imported successfully — $accounts accounts, $transactions transactions restored';
+  }
+
+  @override
+  String get backupImportError => 'Failed to import backup: invalid file';
+
+  @override
+  String get backupImportErrorEmpty => 'This file is empty.';
+
+  @override
+  String get backupImportErrorInvalidJson => 'This file is not valid JSON.';
+
+  @override
+  String get backupImportErrorNotOurFile =>
+      'This file is not a Money Watcher backup.';
+
+  @override
+  String get backupImportErrorCorrupt =>
+      'This backup looks damaged or incomplete.';
+
+  @override
+  String get backupImportWarningTitle => 'Import Backup';
+
+  @override
+  String get backupImportWarningBody =>
+      'This will replace ALL current data. Are you sure?';
+
+  @override
+  String get backupImportConfirm => 'Import';
+
+  @override
+  String get backupTooltip => 'Backup & Sync';
+
+  @override
+  String get backupSlotInfo => '3 rotating backup slots with integrity checks';
+
+  @override
+  String get backupShare => 'Share Backup';
+
+  @override
+  String get backupShareSuccess => 'Backup shared successfully';
+
+  @override
+  String backupRestoredFromSlot(int slot) {
+    return 'Restored from backup slot $slot';
+  }
 }

@@ -1,12 +1,26 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:money_watcher/l10n/app_localizations.dart';
 import '../providers/app_provider.dart';
 import '../models/models.dart';
+import '../services/backup_service.dart';
+import '../services/file_helper.dart' as file_helper;
+import '../services/share_helper.dart' as share_helper;
 import '../theme/app_theme.dart';
+
+String _backupImportFailureMessage(AppLocalizations l10n, BackupImportFailure f) {
+  return switch (f) {
+    BackupImportFailure.emptyFile => l10n.backupImportErrorEmpty,
+    BackupImportFailure.invalidJson => l10n.backupImportErrorInvalidJson,
+    BackupImportFailure.notOurBackup => l10n.backupImportErrorNotOurFile,
+    BackupImportFailure.corruptData => l10n.backupImportErrorCorrupt,
+  };
+}
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 
@@ -24,10 +38,59 @@ class MainScreenState extends State<MainScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context)!;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final provider = context.watch<AppProvider>();
+
+    if (provider.pendingOnlineNotification) {
+      provider.clearOnlineNotification();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.backupOnlineBanner),
+            backgroundColor: const Color(0xFF4ADE80),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: l10n.backupExport,
+              textColor: Colors.white,
+              onPressed: () => _showBackupSheet(context),
+            ),
+          ),
+        );
+      });
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.appTitle),
         actions: [
+          IconButton(
+            tooltip: l10n.backupTooltip,
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  provider.isOnline ? Icons.cloud_done_rounded : Icons.cloud_off_rounded,
+                  color: provider.isOnline
+                      ? (provider.hasPendingBackup ? const Color(0xFFFB923C) : const Color(0xFF4ADE80))
+                      : const Color(0xFFF87171),
+                ),
+                if (provider.hasPendingBackup)
+                  Positioned(
+                    right: -4,
+                    top: -4,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFB923C),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            onPressed: () => _showBackupSheet(context),
+          ),
           IconButton(
             tooltip: isAr ? l10n.switchToEnglishTooltip : l10n.switchToArabicTooltip,
             icon: const Icon(Icons.translate_rounded),
@@ -40,7 +103,31 @@ class MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
-      body: tab == 0 ? const DashboardScreen() : const AccountsScreen(),
+      body: Column(
+        children: [
+          if (!provider.isOnline)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              color: const Color(0xFFF87171).withValues(alpha: 0.15),
+              child: Row(
+                children: [
+                  const Icon(Icons.cloud_off_rounded, size: 16, color: Color(0xFFF87171)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.backupOfflineBanner,
+                      style: const TextStyle(fontSize: 12, color: Color(0xFFF87171), fontWeight: FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: tab == 0 ? const DashboardScreen() : const AccountsScreen(),
+          ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
@@ -50,6 +137,368 @@ class MainScreenState extends State<MainScreen> {
               icon: const Icon(Icons.account_balance_wallet_rounded), label: l10n.navAccounts),
         ],
       ),
+    );
+  }
+
+  void _showBackupSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.appCard,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => const BackupSheet(),
+    );
+  }
+}
+
+// ─── Backup Sheet ─────────────────────────────────────────────────────────────
+
+class BackupSheet extends StatelessWidget {
+  const BackupSheet({super.key});
+
+  String _timeAgo(BuildContext context, DateTime? dt) {
+    final l10n = AppLocalizations.of(context)!;
+    if (dt == null) return l10n.backupNever;
+    final diff = DateTime.now().difference(dt);
+    if (diff.inMinutes < 1) return l10n.backupJustNow;
+    if (diff.inMinutes < 60) return l10n.backupMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.backupHoursAgo(diff.inHours);
+    return l10n.backupDaysAgo(diff.inDays);
+  }
+
+  Future<void> _exportBackup(BuildContext context, AppProvider p) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final json = p.generateBackupJson();
+      final bytes = utf8.encode(json);
+      final now = DateTime.now();
+      final fileName =
+          'money_watcher_backup_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}.json';
+      await file_helper.downloadBackupFile(fileName, bytes);
+      await p.markBackupExported();
+      if (context.mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.backupExportSuccess),
+            backgroundColor: const Color(0xFF4ADE80),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      // User cancelled the save dialog
+    }
+  }
+
+  Future<void> _shareBackup(BuildContext context, AppProvider p) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final json = p.generateBackupJson();
+      final bytes = utf8.encode(json);
+      final now = DateTime.now();
+      final fileName =
+          'money_watcher_backup_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}.json';
+      final shared = await share_helper.shareBackupFile(fileName, bytes);
+      if (shared) {
+        await p.markBackupExported();
+        if (context.mounted) {
+          Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.backupShareSuccess),
+              backgroundColor: const Color(0xFF4ADE80),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _importBackup(BuildContext context, AppProvider p) async {
+    final l10n = AppLocalizations.of(context)!;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) {
+        final dL10n = AppLocalizations.of(dCtx)!;
+        return AlertDialog(
+          backgroundColor: Theme.of(dCtx).colorScheme.surface,
+          title: Text(dL10n.backupImportWarningTitle,
+              style: TextStyle(color: Theme.of(dCtx).colorScheme.onSurface)),
+          content: Text(dL10n.backupImportWarningBody,
+              style: TextStyle(
+                  color: Theme.of(dCtx).colorScheme.onSurface.withValues(alpha: 0.85))),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dCtx, false),
+                child: Text(dL10n.cancel)),
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx, true),
+              child: Text(dL10n.backupImportConfirm,
+                  style: const TextStyle(color: kAppPrimary, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        withData: true,
+      );
+      if (result == null || result.files.single.bytes == null) return;
+      final json = utf8.decode(result.files.single.bytes!);
+      final importError = await p.importBackup(json);
+      if (!context.mounted) return;
+      if (importError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_backupImportFailureMessage(l10n, importError)),
+            backgroundColor: const Color(0xFFF87171),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.backupImportSuccess(
+              p.accounts.length, p.transactions.length)),
+          backgroundColor: const Color(0xFF4ADE80),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.backupImportError),
+            backgroundColor: const Color(0xFFF87171),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Consumer<AppProvider>(builder: (ctx, p, _) {
+      final online = p.isOnline;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+            20, 16, 20, 20 + MediaQuery.of(ctx).viewPadding.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: ctx.appTextFaint,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(l10n.backupTitle,
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: ctx.appTextPrimary)),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: ctx.appInputFill,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: ctx.appBorder),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: online
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFFF87171),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        online ? l10n.backupOnline : l10n.backupOffline,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: online
+                              ? const Color(0xFF4ADE80)
+                              : const Color(0xFFF87171),
+                        ),
+                      ),
+                      const Spacer(),
+                      Icon(
+                        online
+                            ? Icons.cloud_done_rounded
+                            : Icons.cloud_off_rounded,
+                        size: 20,
+                        color: online
+                            ? const Color(0xFF4ADE80)
+                            : const Color(0xFFF87171),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _infoRow(ctx, l10n.backupLastAutoBackup,
+                      _timeAgo(context, p.lastAutoBackupTime)),
+                  const SizedBox(height: 6),
+                  _infoRow(ctx, l10n.backupLastExport,
+                      _timeAgo(context, p.lastExportTime)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: p.hasPendingBackup
+                              ? const Color(0xFFFB923C).withValues(alpha: 0.12)
+                              : const Color(0xFF4ADE80).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              p.hasPendingBackup
+                                  ? Icons.sync_rounded
+                                  : Icons.check_circle_rounded,
+                              size: 14,
+                              color: p.hasPendingBackup
+                                  ? const Color(0xFFFB923C)
+                                  : const Color(0xFF4ADE80),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              p.hasPendingBackup
+                                  ? l10n.backupPending
+                                  : l10n.backupUpToDate,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: p.hasPendingBackup
+                                    ? const Color(0xFFFB923C)
+                                    : const Color(0xFF4ADE80),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(Icons.shield_rounded,
+                          size: 13, color: ctx.appTextFaint),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.backupSlotInfo,
+                        style: TextStyle(
+                            fontSize: 11, color: ctx.appTextFaint),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: kAppPrimary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.upload_rounded, size: 20),
+                    label: Text(l10n.backupExport,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    onPressed: () => _exportBackup(context, p),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: kAppPrimary,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      side: const BorderSide(color: kAppPrimary),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.download_rounded, size: 20),
+                    label: Text(l10n.backupImport,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    onPressed: () => _importBackup(context, p),
+                  ),
+                ),
+              ],
+            ),
+            if (share_helper.canShareFiles) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF4ADE80),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.share_rounded, size: 20),
+                  label: Text(l10n.backupShare,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  onPressed: () => _shareBackup(context, p),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _infoRow(BuildContext context, String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label,
+            style: TextStyle(fontSize: 12, color: context.appTextMuted)),
+        Text(value,
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: context.appTextPrimary)),
+      ],
     );
   }
 }

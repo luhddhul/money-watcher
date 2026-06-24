@@ -715,6 +715,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transfer from {name}'**
   String transferFromName(String name);
+
+  /// No description provided for @backupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & Sync'**
+  String get backupTitle;
+
+  /// No description provided for @backupOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get backupOnline;
+
+  /// No description provided for @backupOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get backupOffline;
+
+  /// No description provided for @backupOfflineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline — changes are saved locally'**
+  String get backupOfflineBanner;
+
+  /// No description provided for @backupOnlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re back online! Export your backup to keep it safe.'**
+  String get backupOnlineBanner;
+
+  /// No description provided for @backupLastAutoBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Last auto-save'**
+  String get backupLastAutoBackup;
+
+  /// No description provided for @backupLastExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Last export'**
+  String get backupLastExport;
+
+  /// No description provided for @backupNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get backupNever;
+
+  /// No description provided for @backupJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get backupJustNow;
+
+  /// No description provided for @backupMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String backupMinutesAgo(int count);
+
+  /// No description provided for @backupHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String backupHoursAgo(int count);
+
+  /// No description provided for @backupDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String backupDaysAgo(int count);
+
+  /// No description provided for @backupExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Backup'**
+  String get backupExport;
+
+  /// No description provided for @backupImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Backup'**
+  String get backupImport;
+
+  /// No description provided for @backupPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes pending export'**
+  String get backupPending;
+
+  /// No description provided for @backupUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup up to date'**
+  String get backupUpToDate;
+
+  /// No description provided for @backupExportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup exported successfully'**
+  String get backupExportSuccess;
+
+  /// No description provided for @backupImportSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup imported successfully — {accounts} accounts, {transactions} transactions restored'**
+  String backupImportSuccess(int accounts, int transactions);
+
+  /// No description provided for @backupImportError.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to import backup: invalid file'**
+  String get backupImportError;
+
+  /// No description provided for @backupImportErrorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty.'**
+  String get backupImportErrorEmpty;
+
+  /// No description provided for @backupImportErrorInvalidJson.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not valid JSON.'**
+  String get backupImportErrorInvalidJson;
+
+  /// No description provided for @backupImportErrorNotOurFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Money Watcher backup.'**
+  String get backupImportErrorNotOurFile;
+
+  /// No description provided for @backupImportErrorCorrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup looks damaged or incomplete.'**
+  String get backupImportErrorCorrupt;
+
+  /// No description provided for @backupImportWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Backup'**
+  String get backupImportWarningTitle;
+
+  /// No description provided for @backupImportWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will replace ALL current data. Are you sure?'**
+  String get backupImportWarningBody;
+
+  /// No description provided for @backupImportConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get backupImportConfirm;
+
+  /// No description provided for @backupTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & Sync'**
+  String get backupTooltip;
+
+  /// No description provided for @backupSlotInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'3 rotating backup slots with integrity checks'**
+  String get backupSlotInfo;
+
+  /// No description provided for @backupShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Backup'**
+  String get backupShare;
+
+  /// No description provided for @backupShareSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup shared successfully'**
+  String get backupShareSuccess;
+
+  /// No description provided for @backupRestoredFromSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored from backup slot {slot}'**
+  String backupRestoredFromSlot(int slot);
 }
 
 class _AppLocalizationsDelegate

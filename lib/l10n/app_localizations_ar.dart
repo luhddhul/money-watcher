@@ -339,4 +339,111 @@ class AppLocalizationsAr extends AppLocalizations {
   String transferFromName(String name) {
     return 'تحويل من $name';
   }
+
+  @override
+  String get backupTitle => 'النسخ الاحتياطي والمزامنة';
+
+  @override
+  String get backupOnline => 'متصل';
+
+  @override
+  String get backupOffline => 'غير متصل';
+
+  @override
+  String get backupOfflineBanner => 'أنت غير متصل — التغييرات محفوظة محلياً';
+
+  @override
+  String get backupOnlineBanner =>
+      'عدت للاتصال! قم بتصدير النسخة الاحتياطية للحفاظ عليها.';
+
+  @override
+  String get backupLastAutoBackup => 'آخر حفظ تلقائي';
+
+  @override
+  String get backupLastExport => 'آخر تصدير';
+
+  @override
+  String get backupNever => 'لم يتم بعد';
+
+  @override
+  String get backupJustNow => 'الآن';
+
+  @override
+  String backupMinutesAgo(int count) {
+    return 'منذ $count دقيقة';
+  }
+
+  @override
+  String backupHoursAgo(int count) {
+    return 'منذ $count ساعة';
+  }
+
+  @override
+  String backupDaysAgo(int count) {
+    return 'منذ $count يوم';
+  }
+
+  @override
+  String get backupExport => 'تصدير النسخة الاحتياطية';
+
+  @override
+  String get backupImport => 'استيراد نسخة احتياطية';
+
+  @override
+  String get backupPending => 'تغييرات بانتظار التصدير';
+
+  @override
+  String get backupUpToDate => 'النسخة الاحتياطية محدّثة';
+
+  @override
+  String get backupExportSuccess => 'تم تصدير النسخة الاحتياطية بنجاح';
+
+  @override
+  String backupImportSuccess(int accounts, int transactions) {
+    return 'تم استيراد النسخة الاحتياطية بنجاح — $accounts حسابات، $transactions حركات';
+  }
+
+  @override
+  String get backupImportError => 'فشل استيراد النسخة الاحتياطية: ملف غير صالح';
+
+  @override
+  String get backupImportErrorEmpty => 'الملف فارغ.';
+
+  @override
+  String get backupImportErrorInvalidJson => 'الملف ليس بصيغة JSON صالحة.';
+
+  @override
+  String get backupImportErrorNotOurFile =>
+      'هذا الملف ليس نسخة احتياطية من مراقب المال.';
+
+  @override
+  String get backupImportErrorCorrupt =>
+      'النسخة الاحتياطية تبدو تالفة أو غير مكتملة.';
+
+  @override
+  String get backupImportWarningTitle => 'استيراد نسخة احتياطية';
+
+  @override
+  String get backupImportWarningBody =>
+      'سيؤدي هذا إلى استبدال جميع البيانات الحالية. هل أنت متأكد؟';
+
+  @override
+  String get backupImportConfirm => 'استيراد';
+
+  @override
+  String get backupTooltip => 'النسخ الاحتياطي والمزامنة';
+
+  @override
+  String get backupSlotInfo => '٣ نسخ احتياطية دوّارة مع فحص سلامة';
+
+  @override
+  String get backupShare => 'مشاركة النسخة الاحتياطية';
+
+  @override
+  String get backupShareSuccess => 'تمت مشاركة النسخة الاحتياطية بنجاح';
+
+  @override
+  String backupRestoredFromSlot(int slot) {
+    return 'تمت الاستعادة من النسخة الاحتياطية $slot';
+  }
 }

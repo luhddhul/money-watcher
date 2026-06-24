@@ -1,13 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import '../services/backup_service.dart';
 
 class AppProvider extends ChangeNotifier {
   static const _prefTheme = 'theme_mode';
   static const _prefLocale = 'locale_code';
+  static const _prefLastExportTime = 'last_export_time';
+  static const _prefNextSlot = 'backup_next_slot';
+
+  static List<String> get _slotKeys =>
+      List.generate(BackupSlot.slotCount, (i) => 'auto_backup_slot_$i');
+  static List<String> get _slotTimeKeys =>
+      List.generate(BackupSlot.slotCount, (i) => 'auto_backup_slot_${i}_time');
 
   List<Account> accounts = [];
   List<Transaction> transactions = [];
@@ -16,6 +26,30 @@ class AppProvider extends ChangeNotifier {
   ThemeMode get themeMode => _themeMode;
   Locale _locale = const Locale('ar');
   Locale get locale => _locale;
+
+  bool _isOnline = true;
+  bool get isOnline => _isOnline;
+
+  DateTime? _lastAutoBackupTime;
+  DateTime? get lastAutoBackupTime => _lastAutoBackupTime;
+
+  DateTime? _lastExportTime;
+  DateTime? get lastExportTime => _lastExportTime;
+
+  bool _pendingOnlineNotification = false;
+  bool get pendingOnlineNotification => _pendingOnlineNotification;
+
+  bool get hasPendingBackup =>
+      _lastAutoBackupTime != null &&
+      (_lastExportTime == null || _lastAutoBackupTime!.isAfter(_lastExportTime!));
+
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+
+  int _nextSlot = 0;
+
+  void clearOnlineNotification() {
+    _pendingOnlineNotification = false;
+  }
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -61,10 +95,54 @@ class AppProvider extends ChangeNotifier {
         migrated = true;
       }
     }
+
+    final bestSlot = BackupSlot.loadBest(
+      (key) => prefs.getString(key),
+      _slotKeys,
+      _slotTimeKeys,
+    );
+    if (bestSlot != null) {
+      final timeStr = prefs.getString(_slotTimeKeys[bestSlot.slot]);
+      _lastAutoBackupTime = timeStr != null ? DateTime.tryParse(timeStr) : null;
+    }
+
+    _nextSlot = prefs.getInt(_prefNextSlot) ?? 0;
+
+    final lastExportTimeStr = prefs.getString(_prefLastExportTime);
+    if (lastExportTimeStr != null) {
+      _lastExportTime = DateTime.tryParse(lastExportTimeStr);
+    }
+
     if (migrated) {
       await _save();
     }
+
+    _initConnectivity();
     notifyListeners();
+  }
+
+  Future<void> _initConnectivity() async {
+    try {
+      final results = await Connectivity().checkConnectivity();
+      _isOnline = results.any((r) => r != ConnectivityResult.none);
+    } catch (_) {
+      _isOnline = true;
+    }
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
+      final nowOnline = results.any((r) => r != ConnectivityResult.none);
+      final wasOffline = !_isOnline;
+      _isOnline = nowOnline;
+      if (wasOffline && nowOnline && hasPendingBackup) {
+        _pendingOnlineNotification = true;
+      }
+      notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _connectivitySub?.cancel();
+    super.dispose();
   }
 
   Future<void> toggleTheme() async {
@@ -86,6 +164,66 @@ class AppProvider extends ChangeNotifier {
     await prefs.setString('accounts', jsonEncode(accounts.map((e) => e.toJson()).toList()));
     await prefs.setString('transactions', jsonEncode(transactions.map((e) => e.toJson()).toList()));
     await prefs.setString('debt_records', jsonEncode(debtRecords.map((e) => e.toJson()).toList()));
+    await _autoBackup(prefs);
+  }
+
+  Future<void> _autoBackup(SharedPreferences prefs) async {
+    final backup = BackupData(
+      createdAt: DateTime.now(),
+      themeMode: _themeMode == ThemeMode.light ? 'light' : 'dark',
+      localeCode: _locale.languageCode,
+      accounts: accounts,
+      transactions: transactions,
+      debtRecords: debtRecords,
+    );
+    final payloadJson = backup.encode();
+    final wrapped = BackupSlot.wrap(payloadJson);
+    final slot = _nextSlot % BackupSlot.slotCount;
+
+    _lastAutoBackupTime = DateTime.now();
+    final timeStr = _lastAutoBackupTime!.toIso8601String();
+
+    await prefs.setString(_slotKeys[slot], wrapped);
+    await prefs.setString(_slotTimeKeys[slot], timeStr);
+
+    _nextSlot = (slot + 1) % BackupSlot.slotCount;
+    await prefs.setInt(_prefNextSlot, _nextSlot);
+  }
+
+  String generateBackupJson() {
+    return BackupData(
+      createdAt: DateTime.now(),
+      themeMode: _themeMode == ThemeMode.light ? 'light' : 'dark',
+      localeCode: _locale.languageCode,
+      accounts: accounts,
+      transactions: transactions,
+      debtRecords: debtRecords,
+    ).encode();
+  }
+
+  /// Returns `null` on success, or a [BackupImportFailure] if the file was not applied.
+  Future<BackupImportFailure?> importBackup(String jsonStr) async {
+    final parsed = BackupParseResult.parse(jsonStr);
+    if (!parsed.isSuccess) return parsed.failure;
+    final data = parsed.data!;
+    accounts = data.accounts;
+    transactions = data.transactions;
+    debtRecords = data.debtRecords;
+    _themeMode = data.themeMode == 'light' ? ThemeMode.light : ThemeMode.dark;
+    _locale = data.localeCode == 'en' ? const Locale('en') : const Locale('ar');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefTheme, data.themeMode);
+    await prefs.setString(_prefLocale, data.localeCode);
+    await _save();
+    notifyListeners();
+    return null;
+  }
+
+  Future<void> markBackupExported() async {
+    final prefs = await SharedPreferences.getInstance();
+    _lastExportTime = DateTime.now();
+    await prefs.setString(_prefLastExportTime, _lastExportTime!.toIso8601String());
+    notifyListeners();
   }
 
   double get availableMoney => accounts.where((a) => a.type == 'wallet').fold(0.0, (s, a) => s + a.balance);
